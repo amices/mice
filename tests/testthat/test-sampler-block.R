@@ -263,6 +263,40 @@ test_that("SAMPLER-BLOCK-010: the state reaches multisession workers", {
   expect_identical(nrow(fut2$loggedEvents), 12L)
 })
 
+test_that("SAMPLER-BLOCK-011: a method with a block argument gets its block", {
+  mice.impute.probeblock <- function(data, r, block, format = "imputes", ...) {
+    probe$block <- block
+    out <- list()
+    for (j in block) {
+      out[[j]] <- data[!r[, j], j]
+    }
+    out
+  }
+  assign("mice.impute.probeblock", mice.impute.probeblock, envir = globalenv())
+  on.exit(rm("mice.impute.probeblock", envir = globalenv()), add = TRUE)
+  imp <- mice(
+    nhanes,
+    blocks = make.blocks(list(B1 = c("chl", "bmi"), "hyp")),
+    method = c("probeblock", "pmm"),
+    m = 1,
+    maxit = 1,
+    print = FALSE
+  )
+  expect_identical(probe$block, c("chl", "bmi"))
+  expect_error(
+    mice(
+      nhanes,
+      blocks = make.blocks(list(B1 = c("chl", "bmi"), "hyp")),
+      method = c("probeblock", "pmm"),
+      blots = list(B1 = list(block = "age")),
+      m = 1,
+      maxit = 1,
+      print = FALSE
+    ),
+    "cannot set argument\\(s\\) set by mice: block"
+  )
+})
+
 rm(
   list = c("mice.impute.probeplain", "mice.impute.probestate"),
   envir = globalenv()

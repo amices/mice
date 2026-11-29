@@ -14,8 +14,10 @@
 * **Block methods can get the completed data and keep a state.** A block
   method with an `r` argument gets the completed data, with the current
   imputations in the missing cells, together with `r`, and also `where`
-  and `ignore` if it has these arguments. A block method with a
-  `cycleState` argument keeps a state per block and chain: it gets `NULL`
+  and `ignore` if it has these arguments. A block method with a `block`
+  argument gets the names of the variables in its block. A block method
+  with a `cycleState` argument keeps a state per block and chain: it gets
+  `NULL`
   in the first iteration and the state it returned (as attribute
   `"cycleState"`) afterwards. The `mids` object has a new field
   `cycleState`, so `mice.mids()` continues the state, also with

@@ -77,6 +77,8 @@
 #' completed data instead, with the current imputations in the missing
 #' cells, and the response indicator \code{r = !is.na(data)}. If it also
 #' has arguments \code{where} or \code{ignore}, it gets these as well. A
+#' block method with a \code{block} argument gets the names of the
+#' variables in its block. A
 #' block method with a \code{cycleState} argument keeps a state between
 #' iterations: it gets \code{NULL} in the first iteration of each chain,
 #' and otherwise the state it returned in the previous iteration, as the

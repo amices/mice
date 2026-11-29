@@ -182,6 +182,9 @@ sampler <- function(
                     args$ignore <- ignore
                   }
                 }
+                if ("block" %in% fargs) {
+                  args$block <- b
+                }
                 has.state <- "cycleState" %in% fargs
                 if (has.state) {
                   args["cycleState"] <- list(cycle.states[[h]][[i]])
