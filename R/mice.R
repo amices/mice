@@ -67,6 +67,25 @@
 #' \code{method='myfunc'}.  To call it only for, say, column 2 specify
 #' \code{method=c('norm','myfunc','logreg',\dots{})}.
 #'
+#' \emph{Block methods:} A method with a \code{format} argument, such as
+#' \code{mice.impute.jomoImpute()}, imputes all variables of a block at
+#' once. It gets the data with the missing cells of the block set to
+#' \code{NA}, together with either the block's formula (\code{formula}) or
+#' its row of the \code{predictorMatrix} (\code{type}), and the entries of
+#' \code{blots[[block]]}. It returns a list with the imputations of each
+#' variable of the block. A block method with an \code{r} argument gets the
+#' completed data instead, with the current imputations in the missing
+#' cells, and the response indicator \code{r = !is.na(data)}. If it also
+#' has arguments \code{where} or \code{ignore}, it gets these as well. A
+#' block method with a \code{cycleState} argument keeps a state between
+#' iterations: it gets \code{NULL} in the first iteration of each chain,
+#' and otherwise the state it returned in the previous iteration, as the
+#' attribute \code{"cycleState"} of its imputations. The state is stored
+#' per block and chain in the \code{mids} object, so that
+#' \code{mice.mids()} can continue it. If a state holds the counts
+#' \code{rjFailCount} or \code{flexsurvFailCount}, their increase is
+#' written to the \code{loggedEvents}.
+#'
 #' \emph{Skipping imputation:} The user may skip imputation of a column by
 #' setting its entry to the empty method: \code{""}. For complete columns without
 #' missing data \code{mice} will automatically set the empty method. Setting t
@@ -682,7 +701,8 @@ mice <- function(
     chainVar = q$chainVar,
     loggedEvents = loggedEvents,
     future = q$future,
-    chainSeed = q$chainSeed
+    chainSeed = q$chainSeed,
+    cycleState = q$cycleState
   )
 
   if (!is.null(midsobj$loggedEvents)) {

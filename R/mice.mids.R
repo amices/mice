@@ -209,7 +209,8 @@ mice.mids <- function(
     fromto = c(from, to),
     printFlag = printFlag,
     ...,
-    progress = progress
+    progress = progress,
+    cycle.states = obj$cycleState
   )
 
   imp <- q$imp
@@ -287,7 +288,8 @@ mice.mids <- function(
     chainVar = chainVar,
     loggedEvents = loggedEvents,
     future = q$future,
-    chainSeed = if (future) q$chainSeed
+    chainSeed = if (future) q$chainSeed,
+    cycleState = q$cycleState
   )
 
   if (!is.null(newdata)) {

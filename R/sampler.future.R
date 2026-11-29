@@ -26,7 +26,8 @@ sampler.future <- function(
   printFlag,
   ...,
   progress = NULL,
-  chain.seed = NULL
+  chain.seed = NULL,
+  cycle.states = NULL
 ) {
   from <- fromto[1]
   to <- fromto[2]
@@ -38,7 +39,8 @@ sampler.future <- function(
   impute.funs <- user.impute.funs(method)
   post.objs <- post.globals(post)
 
-  run.chain <- function(i, ...) {
+  run.chain <- function(chain, ...) {
+    i <- chain$i
     for (fn in names(impute.funs)) {
       assign(fn, impute.funs[[fn]], envir = .impute.funs)
     }
@@ -71,7 +73,8 @@ sampler.future <- function(
       ...,
       progress = chain.progress,
       chain.id = i,
-      post.globals = post.objs
+      post.globals = post.objs,
+      cycle.states = chain$cycle.states
     )
     if (.mice.state$log) {
       loggedEvents$im <- i
@@ -83,8 +86,12 @@ sampler.future <- function(
     list(q = q, loggedEvents = loggedEvents, seed = seed, pid = Sys.getpid())
   }
 
+  # each chain gets only its own state of the block methods
+  chain.args <- lapply(seq_len(m), function(i) {
+    list(i = i, cycle.states = lapply(cycle.states, function(s) s[i]))
+  })
   chains <- future.apply::future_lapply(
-    seq_len(m),
+    chain.args,
     run.chain,
     ...,
     future.seed = if (is.null(chain.seed)) TRUE else chain.seed
@@ -99,6 +106,10 @@ sampler.future <- function(
     }
     chainMean[,, i] <- q$chainMean[,, 1L]
     chainVar[,, i] <- q$chainVar[,, 1L]
+  }
+  cycleState <- NULL
+  for (h in names(chains[[1L]]$q$cycleState)) {
+    cycleState[[h]] <- lapply(chains, function(x) x$q$cycleState[[h]][[1L]])
   }
 
   # combine event logs in the order of the sequential sampler
@@ -143,6 +154,7 @@ sampler.future <- function(
     imp = imp,
     chainMean = chainMean,
     chainVar = chainVar,
+    cycleState = cycleState,
     loggedEvents = logs,
     chainSeed = lapply(chains, function(x) x$seed),
     future = info

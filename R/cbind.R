@@ -130,7 +130,8 @@ cbind.mids <- function(x, y = NULL, ...) {
     chainVar = chainVar,
     loggedEvents = loggedEvents,
     future = x$future,
-    chainSeed = x$chainSeed
+    chainSeed = x$chainSeed,
+    cycleState = x$cycleState
   )
   return(midsobj)
 }
@@ -315,7 +316,8 @@ cbind.mids.mids <- function(x, y, call) {
     chainVar = chainVar,
     loggedEvents = loggedEvents,
     future = x$future,
-    chainSeed = x$chainSeed
+    chainSeed = x$chainSeed,
+    cycleState = x$cycleState
   )
   return(midsobj)
 }

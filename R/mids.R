@@ -23,6 +23,7 @@
 #' @param chainVar Calculated field
 #' @param loggedEvents Calculated field
 #' @param chainSeed Calculated field
+#' @param cycleState Calculated field
 #' @param version Calculated field
 #' @param date Calculated field
 #' @return
@@ -82,6 +83,15 @@
 #'    each chain, the state of its random number stream after the last
 #'    iteration, used by \code{mice.mids()} to continue the chain exactly;
 #'    otherwise \code{NULL}.}
+#'    \item{\code{cycleState}:}{If a block method keeps a state between
+#'    iterations (a method with a \code{cycleState} argument), a named
+#'    list with, for each such block, a list with the state of each chain
+#'    after the last iteration, used by
+#'    \code{mice.mids()} to continue the chain; otherwise \code{NULL}. The
+#'    contents of a state belong to the block method. \code{ibind()} joins
+#'    the states of the chains, and \code{rbind()}, \code{cbind()} and
+#'    \code{filter()} keep them unchanged, so a block method must check
+#'    whether a state still fits the data it gets.}
 #'    \item{\code{version}:}{Version number of \code{mice} package that
 #'    created the object.}
 #'    \item{\code{date}:}{Date at which the object was created.}
@@ -189,6 +199,7 @@ mids <- function(
   loggedEvents = data.frame(),
   future = NULL,
   chainSeed = NULL,
+  cycleState = NULL,
   version = packageVersion("mice"),
   date = Sys.Date()
 ) {
@@ -216,6 +227,7 @@ mids <- function(
     loggedEvents = loggedEvents,
     future = future,
     chainSeed = chainSeed,
+    cycleState = cycleState,
     version = packageVersion("mice"),
     date = Sys.Date()
   )
