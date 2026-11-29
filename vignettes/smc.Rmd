@@ -1,0 +1,481 @@
+---
+title: "Substantive-model-compatible imputation with `mice.impute.smc()`"
+author: "Stef van Buuren"
+date: "`r Sys.Date()`"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Substantive-model-compatible imputation with `mice.impute.smc()`}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+bibliography: refs.bibtex
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 7,
+  fig.height = 4
+)
+```
+
+## Why substantive-model-compatible imputation
+
+Suppose the analysis model, the *substantive model*, contains an
+interaction, a squared term, or is a Cox model. Standard fully conditional
+specification (FCS) imputes each incomplete covariate from a regression on
+the other variables, usually with main effects only. These imputation models
+are not compatible with the substantive model: they do not know that the
+effect of `x1` depends on `x2`, or that the outcome is a survival time. The
+imputed values then miss part of the structure the analysis looks for, and
+the estimates of the interaction or the nonlinear term are biased, usually
+towards zero.
+
+Substantive-model-compatible FCS [SMC-FCS, @bartlett-2015-1] solves this.
+Each incomplete covariate has its own imputation model, and the
+substantive model steers every draw. For a continuous or count covariate,
+a candidate from the imputation model is accepted or rejected according to
+the substantive model. For a categorical covariate, the probabilities of
+the categories are weighted by the substantive model, and the value is
+drawn directly. The imputations are thus drawn from a distribution that is compatible with the
+substantive model, so that the analysis of the imputed data recovers the
+interaction or nonlinear effect. The method is implemented in the package
+[smcfcs](https://cran.r-project.org/package=smcfcs) by Jonathan Bartlett.
+
+The block method `mice.impute.smc()` runs SMC-FCS inside `mice()`. Each
+iteration of the `mice` sampler performs one SMC-FCS cycle for the block,
+by calling `smcfcs::smcfcs.cycle()`. The other variables can be imputed in
+their own blocks by any `mice` method, and the result is an ordinary `mids`
+object that works with `with()`, `pool()`, `plot()` and `mice.mids()`.
+
+This article shows four substantive models on real data: a linear model and
+a logistic model with an interaction, a Cox model, and a competing risks
+model.
+
+```{r, message=FALSE}
+library(mice)
+library(survival)
+```
+
+The method needs a version of smcfcs with `smcfcs.cycle()`. Until that
+version is on CRAN, install it with
+
+```{r, eval=FALSE}
+remotes::install_github("stefvanbuuren/smcfcs@smcfcs-cycle-code")
+```
+
+## Setting up the block
+
+A call of `mice.impute.smc()` needs three things:
+
+1. **A block** with exactly the incomplete variables of the substantive
+   model: the outcome, if it is incomplete, and the incomplete covariates.
+   This is what the `method` argument of `smcfcs()` lists as well. The fully
+   observed variables of the model stay out of the block, but they are
+   still used. They are predictors in the imputation model of each
+   incomplete covariate, and they are in the substantive model, which
+   steers each draw: through rejection sampling for continuous and count
+   covariates, and by weighting the categories for categorical ones. A
+   complete outcome is not in the block either, and enters only through
+   the substantive model. The method checks the block and
+   names the variables to add or remove.
+2. **The substantive model** as the formula of that block, written as in
+   the later analysis, with interactions (`x1:x2`) and squares (`I(x^2)`)
+   in the formula.
+3. **The model type** `smtype` in `blots`. Supported are `"lm"`,
+   `"logistic"`, `"brlogistic"`, `"poisson"`, `"coxph"` and `"compet"`.
+
+Each incomplete covariate in the block gets an smcfcs method in `smmethod`.
+By default this is `"norm"` for a numeric variable, `"logreg"` for a binary
+variable (a two-level factor, or numeric 0/1), `"podds"` for an ordered
+factor and `"mlogit"` for an unordered factor. Predictive mean matching is
+not possible here, because the rejection step needs a parametric covariate
+model.
+
+The imputation model of a covariate uses columns of the data as predictors,
+not terms of the formula, and they enter linearly. By default these are the
+other incomplete covariates in the block and the fully observed variables
+that appear in the formula as a term on their own. Other variables enter
+only when listed in `blots` as `auxiliary`. An incomplete auxiliary variable
+is imputed in its own block, by any `mice` method. See `?mice.impute.smc`
+for details.
+
+To compare estimates side by side, we use a small helper that extracts the
+estimates and standard errors from a complete-data fit or from the pooled
+results of a `mira` object.
+
+```{r}
+compare <- function(..., digits = 4) {
+  one <- function(fit) {
+    if (inherits(fit, "mira")) {
+      s <- summary(pool(fit))
+      return(data.frame(term = as.character(s$term),
+                        est = s$estimate, se = s$std.error))
+    }
+    data.frame(term = names(coef(fit)),
+               est = unname(coef(fit)),
+               se = unname(sqrt(diag(vcov(fit)))))
+  }
+  fits <- lapply(list(...), one)
+  out <- data.frame(term = fits[[1]]$term)
+  for (k in names(fits)) {
+    i <- match(out$term, fits[[k]]$term)
+    out[[paste(k, "est")]] <- fits[[k]]$est[i]
+    out[[paste(k, "se")]] <- fits[[k]]$se[i]
+  }
+  knitr::kable(out, digits = digits)
+}
+```
+
+## Linear regression with an interaction
+
+The `brandsma` data [@snijders-2012-1] contain test scores of 4106 pupils
+in 216 Dutch primary schools. We model the language score after the school
+year (`lpo`) from the language score before (`lpr`), the socio-economic
+status of the family (`ses`), sex (`sex`, 0/1) and verbal IQ (`iqv`). The
+question is whether the effect of the pretest depends on SES, so the
+substantive model contains the interaction `lpr:ses`. In the data, `ses`
+and `iqv` are centred at zero. We also centre `lpr`, so that the main
+effects are the effects at the average of the other variable in the
+interaction. All five variables have missing values, the outcome included.
+
+```{r}
+dat1 <- brandsma[, c("lpo", "lpr", "ses", "sex", "iqv")]
+dat1$lpr <- dat1$lpr - mean(dat1$lpr, na.rm = TRUE)
+colSums(is.na(dat1))
+```
+
+All variables are incomplete and in the model, so they all go in one block.
+The formula of the block is the substantive model.
+
+```{r}
+blocks1 <- make.blocks(list(smc = c("lpo", "lpr", "ses", "sex", "iqv")))
+f1 <- lpo ~ lpr + ses + lpr:ses + sex + iqv
+imp1 <- mice(dat1,
+  blocks = blocks1, method = c(smc = "smc"),
+  formulas = list(smc = f1),
+  blots = list(smc = list(smtype = "lm")),
+  m = 10, maxit = 10, seed = 1, print = FALSE
+)
+```
+
+The methods for the covariates were set by default: `"norm"` for `lpr`,
+`ses` and `iqv`, and `"logreg"` for `sex`, which is coded 0/1. The missing
+outcome `lpo` is drawn from the substantive model itself. We fit the
+substantive model to each imputed data set and pool. For comparison, we
+also fit the model to the complete cases, and to imputations by standard
+`mice()` with its defaults, predictive mean matching with main effects only.
+
+```{r}
+fit1 <- with(imp1, lm(lpo ~ lpr + ses + lpr:ses + sex + iqv))
+imp1.fcs <- mice(dat1, m = 10, maxit = 10, seed = 1, print = FALSE)
+fit1.fcs <- with(imp1.fcs, lm(lpo ~ lpr + ses + lpr:ses + sex + iqv))
+fit1.cc <- lm(f1, data = dat1)
+compare(CC = fit1.cc, FCS = fit1.fcs, SMC = fit1)
+```
+
+The interaction is negative: the higher the SES, the smaller the gain in
+the posttest per point of the pretest. At average SES, one extra point on
+the pretest predicts about 0.68 point more on the posttest. For a pupil whose
+SES is one standard deviation (about 11 points) above average, one extra
+point on the pretest predicts 0.68 - 11 × 0.0044 ≈ 0.63 point more on the
+posttest. Standard FCS
+gives a smaller interaction than the complete-case analysis, because its
+imputation models do not contain it, so the imputed values carry no
+interaction. SMC-FCS gives an estimate close to the complete-case value.
+The differences are small compared to the standard errors. That is
+expected here: only 16% of the pupils have one or more missing values,
+so the imputed values have a limited influence on the estimates. The
+larger the fraction of missing data, the more the imputation model
+matters. The main effects agree across the three analyses.
+
+Note that this example ignores the clustering of pupils within schools.
+SMC-FCS does not support multilevel substantive models.
+
+## Logistic regression with an interaction
+
+In the same data, about 13% of the pupils repeated one or more grades
+(`rpg`). We model the probability of having repeated a grade with the same
+predictors and the same interaction.
+
+```{r}
+dat2 <- data.frame(rep = as.integer(brandsma$rpg > 0), dat1[, -1])
+f2 <- rep ~ lpr + ses + lpr:ses + sex + iqv
+blocks2 <- make.blocks(list(smc = c("rep", "lpr", "ses", "sex", "iqv")))
+imp2 <- mice(dat2,
+  blocks = blocks2, method = c(smc = "smc"),
+  formulas = list(smc = f2),
+  blots = list(smc = list(smtype = "logistic")),
+  m = 10, maxit = 10, seed = 1, print = FALSE
+)
+fit2 <- with(imp2, glm(rep ~ lpr + ses + lpr:ses + sex + iqv,
+                       family = binomial))
+imp2.fcs <- mice(dat2, m = 10, maxit = 10, seed = 1, print = FALSE)
+fit2.fcs <- with(imp2.fcs, glm(rep ~ lpr + ses + lpr:ses + sex + iqv,
+                               family = binomial))
+fit2.cc <- glm(f2, family = binomial, data = dat2)
+compare(CC = fit2.cc, FCS = fit2.fcs, SMC = fit2)
+```
+
+The coefficients are log odds ratios. A higher pretest score, a higher SES,
+being coded 1 on `sex`, and a higher verbal IQ all go with lower odds of
+having repeated a grade. The negative interaction means that the
+association with the pretest is stronger in pupils with a higher SES.
+
+Here the three analyses give nearly the same interaction. The outcome has
+only 13 missing values and the covariates few, so the compatibility of the
+imputation model matters little in these data. SMC-FCS loses nothing,
+though: its standard errors are close to those of standard FCS, and its
+imputations agree with the interaction also in data where it matters.
+
+## Cox regression
+
+The `pbc` data in the survival package [@therneau-2000-1] describe 418
+patients with primary biliary cirrhosis seen at the Mayo Clinic. The first
+312 patients took part in a randomised trial; the other 106 were followed
+up but have only some of the laboratory measurements. We model the time to
+death, with transplantation and end of follow-up as censoring, from age,
+edema, bilirubin, albumin, copper and cholesterol. Bilirubin, copper and
+cholesterol are skewed and enter on the log scale.
+
+```{r}
+dat3 <- with(pbc, data.frame(
+  time, death = as.integer(status == 2),
+  age, edema, lbili = log(bili), albumin,
+  lcopper = log(copper), lchol = log(chol),
+  trig, platelet
+))
+colSums(is.na(dat3))
+```
+
+The log transforms are columns of their own rather than terms such as
+`log(copper)` in the formula. The method `"norm"` imputes on the scale of
+the column, and a normal draw of `copper` on its raw scale can be negative,
+which has no logarithm. The outcome is fully observed, as SMC-FCS requires
+for survival models, so the block holds `lcopper` and `lchol` only.
+
+Triglycerides (`trig`) and platelets (`platelet`) are not in the substantive
+model, but may help to impute copper and cholesterol. We add them as
+auxiliary variables. They are incomplete, so they are imputed in their own
+blocks, here by predictive mean matching. This assumes that `trig` and
+`platelet` are unrelated to survival given the covariates of the
+substantive model. The other variables are complete and need no block.
+
+```{r}
+blocks3 <- make.blocks(list(smc = c("lcopper", "lchol"), "trig", "platelet"))
+meth3 <- make.method(dat3, blocks = blocks3)
+meth3["smc"] <- "smc"
+meth3
+f3 <- Surv(time, death) ~ age + edema + lbili + albumin + lcopper + lchol
+imp3 <- mice(dat3,
+  blocks = blocks3, method = meth3,
+  formulas = list(smc = f3),
+  blots = list(smc = list(smtype = "coxph",
+                          auxiliary = c("trig", "platelet"))),
+  m = 10, maxit = 10, seed = 1, print = FALSE
+)
+fit3 <- with(imp3, coxph(Surv(time, death) ~ age + edema + lbili +
+                           albumin + lcopper + lchol))
+fit3.cc <- coxph(f3, data = dat3)
+compare(CC = fit3.cc, SMC = fit3, digits = 3)
+```
+
+The coefficients are log hazard ratios. The complete-case analysis uses
+`r sum(complete.cases(dat3[, all.vars(f3)]))` of the 418 patients, the
+imputation analysis all of them. Higher age, edema, higher bilirubin and
+lower albumin go with a higher hazard of death, as is known from the Mayo
+risk score. Higher copper also goes with a higher hazard: under the
+imputation analysis, a doubling of copper multiplies the hazard by about
+`r round(2^summary(pool(fit3))$estimate[5], 2)`. Cholesterol adds nothing
+once the other variables are in the model. The two analyses differ by less
+than one standard error for every coefficient, and the standard errors are
+smaller after imputation, because all patients contribute.
+
+Of the missing copper and cholesterol values, 106 belong to the patients
+outside the trial, for whom these were not measured. The missingness thus
+depends mainly on whether a patient took part in the trial. The imputation
+assumes that the data are missing at random: given the variables in the
+model, copper and cholesterol of the patients outside the trial are
+distributed as in the trial patients. That assumption cannot be checked
+from the data.
+
+### Plotting the cumulative hazard
+
+The hazard ratios are easier to grasp as curves. We take two patients who
+differ only in copper: urine copper of 41 and 123 µg/day, the 25th and
+75th percentiles of the observed values. For the other covariates, we use
+values close to the medians: age 50, no edema, bilirubin 1.4 mg/dl,
+albumin 3.5 g/dl and cholesterol 310 mg/dl. The helper below fits the Cox
+model to each imputed data set, predicts the cumulative hazard of the two
+patients at a grid of time points, and averages the predictions over the
+imputations, which is the pooled estimate by Rubin's rules.
+
+```{r}
+cumhaz <- function(imp, formula, newdata, times) {
+  H <- sapply(seq_len(imp$m), function(i) {
+    fit <- coxph(formula, data = complete(imp, i), model = TRUE)
+    sf <- survfit(fit, newdata = newdata)
+    summary(sf, times = times, extend = TRUE)$cumhaz
+  }, simplify = "array")
+  apply(H, c(1, 2), mean)
+}
+profiles <- data.frame(
+  age = 50, edema = 0, lbili = log(1.4), albumin = 3.5,
+  lcopper = log(c(41, 123)), lchol = log(310)
+)
+times <- seq(0, 4500, by = 25)
+H3 <- cumhaz(imp3, f3, profiles, times)
+```
+
+```{r, fig.height=4.5}
+matplot(times / 365.25, H3, type = "s", lty = 1:2, col = 1,
+        xlab = "Years since entry", ylab = "Cumulative hazard of death")
+legend("topleft", c("copper 41 µg/day", "copper 123 µg/day"),
+       lty = 1:2, bty = "n")
+```
+
+In a Cox model, the two curves are proportional: within each imputed data
+set, the ratio of the cumulative hazards is the same at every time point.
+After pooling, the cumulative hazard of the patient with high copper is
+about `r round(H3[nrow(H3), 2] / H3[nrow(H3), 1], 2)` times that of the
+patient with low copper. The probability of surviving to time $t$ is
+$\exp(-H(t))$: after ten years, about
+`r round(100 * exp(-H3[times == 3650, 1]))`% for the patient with low copper
+and `r round(100 * exp(-H3[times == 3650, 2]))`% for the patient with high
+copper. The curves are point estimates. Their uncertainty, which grows
+towards the end of follow-up where few patients remain, is not shown.
+
+## Competing risks
+
+In `pbc`, `status` codes the end of follow-up: 0 censored, 1 liver
+transplantation, 2 death. Transplantation and death are competing events.
+For `smtype = "compet"`, the formula has the form `Surv(time, status) ~ ...`
+with an event indicator that takes the value 0 for censoring and 1, 2, ...
+for the causes. The method expands it to one Cox model per cause, each with
+the same covariates.
+
+```{r}
+dat4 <- dat3
+dat4$status <- pbc$status
+dat4$death <- NULL
+table(dat4$status)
+f4 <- Surv(time, status) ~ age + edema + lbili + albumin + lcopper + lchol
+imp4 <- mice(dat4,
+  blocks = blocks3, method = meth3,
+  formulas = list(smc = f4),
+  blots = list(smc = list(smtype = "compet",
+                          auxiliary = c("trig", "platelet"))),
+  m = 10, maxit = 10, seed = 1, print = FALSE
+)
+```
+
+The analysis fits a cause-specific Cox model for each cause.
+
+```{r}
+fit4.death <- with(imp4, coxph(Surv(time, status == 2) ~ age + edema +
+                                 lbili + albumin + lcopper + lchol))
+fit4.tx <- with(imp4, coxph(Surv(time, status == 1) ~ age + edema +
+                              lbili + albumin + lcopper + lchol))
+compare(death = fit4.death, transplant = fit4.tx, digits = 3)
+```
+
+The cause-specific estimates for death are similar to those of the Cox
+model above, where transplantation was treated as censoring. They are not
+identical: the imputation model now accounts for both causes, and the
+imputations differ by chance. Such differences shrink with a larger `m`.
+The model for transplantation rests on only 25 events, so its estimates
+are imprecise. The clearest finding is that older patients had a lower
+hazard of transplantation, which fits that younger patients were more
+often selected for a transplant.
+
+The cause-specific cumulative hazards of the two patients follow from the
+same helper, with one formula per cause.
+
+```{r, fig.height=4.5}
+H4.death <- cumhaz(imp4, Surv(time, status == 2) ~ age + edema + lbili +
+                     albumin + lcopper + lchol, profiles, times)
+H4.tx <- cumhaz(imp4, Surv(time, status == 1) ~ age + edema + lbili +
+                  albumin + lcopper + lchol, profiles, times)
+ylim <- range(0, H4.death, H4.tx)
+oldpar <- par(mfrow = c(1, 2))
+matplot(times / 365.25, H4.death, type = "s", lty = 1:2, col = 1,
+        ylim = ylim, main = "Death",
+        xlab = "Years since entry", ylab = "Cumulative hazard")
+legend("topleft", c("copper 41 µg/day", "copper 123 µg/day"),
+       lty = 1:2, bty = "n")
+matplot(times / 365.25, H4.tx, type = "s", lty = 1:2, col = 1,
+        ylim = ylim, main = "Transplantation",
+        xlab = "Years since entry", ylab = "Cumulative hazard")
+par(oldpar)
+```
+
+On the same scale, the hazard of transplantation is much lower than that
+of death, as the 25 transplantations against 161 deaths lead one to expect.
+High copper goes with a higher hazard for both causes, but for
+transplantation the estimate is imprecise. A cumulative hazard of one cause is not
+the probability of that event, because the other cause removes patients
+from the risk set. The cumulative incidence of each cause combines the
+hazards of both, and can be obtained from a multi-state Cox model, e.g.
+`coxph(Surv(time, factor(status)) ~ ...)` followed by `survfit()`, in the
+same way per imputed data set.
+
+## Diagnostics
+
+### Convergence
+
+The chains of the variables in the block can be inspected as for any other
+`mids` object.
+
+```{r, fig.height=5}
+plot(imp3, c("lcopper", "lchol"))
+```
+
+The chains should intermingle and show no trend. Here they intermingle,
+but the standard deviation of `lchol` increases during the first
+iterations. A run with 40 iterations (not shown) shows that it levels off
+after about seven iterations, and gives the same pooled estimates. The
+function
+`smcfcs::smcfcs()` uses 10 iterations by default, but with a large fraction
+of missing data more may be needed. More iterations can be added with
+`mice.mids()`, which continues each chain where it stopped.
+
+```{r}
+imp3.more <- mice.mids(imp3, maxit = 5, print = FALSE)
+imp3.more$iteration
+```
+
+### Rejection sampling
+
+Covariates with method `"norm"` or `"poisson"` are imputed by rejection
+sampling: SMC-FCS draws candidate values from the covariate model until one
+is accepted by the substantive model, up to `rjlimit` (default 1000)
+attempts per case. Categorical covariates are drawn directly and need no
+rejection step. If the limit is reached, the case keeps a candidate that
+was not accepted, so its imputation is not exactly from the intended
+distribution. The number of such failures is written to `loggedEvents`,
+one row per chain:
+
+```{r}
+head(imp1$loggedEvents)
+```
+
+Here a few cases out of thousands of draws failed, which has little effect
+on the results. Following the advice of smcfcs, raise `rjlimit` in `blots`
+until no failures remain, e.g.
+`blots = list(smc = list(smtype = "lm", rjlimit = 5000))`.
+
+## Limitations and alternatives
+
+The method supports `where` only as `is.na(data)` within the block, and no
+`ignore`. The substantive model types `"weibull"`, `"dtsam"` and
+`"flexsurv"`, case-cohort and nested case-control designs, covariate
+measurement error and coarsened factors are available through
+`smcfcs::smcfcs()` itself. SMC-FCS also requires a fully observed outcome
+for survival models.
+
+The package miceadds has a univariate method `mice.impute.smcfcs()`, which
+is a separate implementation of the same idea for a single covariate.
+`mice.impute.smc()` instead imputes the whole block by SMC-FCS, and leaves
+the computations to the smcfcs package.
+
+## References
