@@ -1,3 +1,14 @@
+# mice 3.20.dev
+
+### Bug fixes
+
+* Fixes `mice.mids()` mixing up the rows of `chainMean` and `chainVar`
+  when the blocks list the variables in another order than the data, as
+  in `blocks = list(a = c("bmi", "chl"), "hyp")` for `nhanes`. Rows then
+  showed the chain of another variable or `NA`, and `plot()` of the
+  continued object could fail. The rows now hold all columns of the data
+  in data order, as after `mice()`. The imputations were not affected.
+
 # mice 3.20.0
 
 ### Major changes
