@@ -314,3 +314,22 @@ test_that("SAMPLER-BLOCK-012: short messages for the fail counts", {
   )
   expect_identical(fail.counts.message(c(rj = 0, flexsurv = 0)), character(0))
 })
+
+test_that("SAMPLER-BLOCK-013: failures as a percentage of the draws", {
+  expect_identical(
+    fail.counts.message(c(rj = 3, rjdraws = 4740, flexsurv = 0)),
+    "3 rejection sampling failures (0.063%)"
+  )
+  expect_identical(
+    fail.counts.message(c(rj = 1, rjdraws = 100, flexsurv = 0)),
+    "1 rejection sampling failure (1%)"
+  )
+  expect_identical(
+    fail.counts.message(c(rj = 5, rjdraws = 200, flexsurv = 0)),
+    "5 rejection sampling failures (2.5%); increase rjlimit"
+  )
+  expect_identical(
+    fail.counts.message(c(rj = 2, rjdraws = 0, flexsurv = 0)),
+    "2 rejection sampling failures; increase rjlimit"
+  )
+})

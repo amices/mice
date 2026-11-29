@@ -119,10 +119,13 @@
 #' values), so the results differ from those of \code{smcfcs()} under the
 #' same seed. Convergence is checked with the chain means and variances of
 #' \code{mice} (e.g. \code{plot(imp)}). The number of rejection sampling
-#' failures is written to the \code{loggedEvents}, e.g.
-#' \code{"3 rejection sampling failures; increase rjlimit"}, one row per
-#' chain. The count covers all variables of the block and all iterations
-#' of the call to \code{mice()} or \code{mice.mids()}.
+#' failures is written to the \code{loggedEvents}, one row per chain, e.g.
+#' \code{"3 rejection sampling failures (0.063\%)"}. The count covers all
+#' variables of the block and all iterations of the call to \code{mice()}
+#' or \code{mice.mids()}. The percentage is relative to the number of
+#' draws by rejection sampling, one per missing value of a \code{"norm"} or
+#' \code{"poisson"} covariate per iteration. If it is more than 1\%, the
+#' message adds \code{"; increase rjlimit"}.
 #'
 #' \emph{Limitations.} The method does not support \code{where} differing
 #' from \code{is.na(data)} within the block, nor \code{ignore}. The
@@ -241,7 +244,12 @@ mice.impute.smc <- function(
   for (j in block) {
     out[[j]] <- res$data[!r[, j], j]
   }
-  attr(out, "cycleState") <- res$cycleState
+  # count the draws by rejection sampling, for the percentage of failures
+  state <- res$cycleState
+  rj <- inputs$method %in% c("norm", "poisson")
+  state$rjDrawCount <- (if (is.null(state$rjDrawCount)) 0 else
+    state$rjDrawCount) + sum(!inputs$r[, rj, drop = FALSE])
+  attr(out, "cycleState") <- state
   out
 }
 

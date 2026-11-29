@@ -457,16 +457,17 @@ attempts per case. Categorical covariates are drawn directly and need no
 rejection step. If the limit is reached, the case keeps a candidate that
 was not accepted, so its imputation is not exactly from the intended
 distribution. The number of such failures is written to `loggedEvents`,
-one row per chain:
+one row per chain, with its percentage of the draws by rejection sampling:
 
 ```{r}
 head(imp1$loggedEvents)
 ```
 
-Here a few cases out of thousands of draws failed, which has little effect
-on the results. Following the advice of smcfcs, raise `rjlimit` in `blots`
-until no failures remain, e.g.
-`blots = list(smc = list(smtype = "lm", rjlimit = 5000))`.
+There is one draw per missing value of `lpr`, `ses` and `iqv` per
+iteration, 4740 per chain, so a few failures are a few hundredths of a
+percent. This has little effect on the results. If more than 1% of the
+draws fail, the message adds the advice to increase `rjlimit`. Raise it in
+`blots`, e.g. `blots = list(smc = list(smtype = "lm", rjlimit = 5000))`.
 
 ## Limitations and alternatives
 

@@ -157,10 +157,13 @@ from its own initial imputations (random draws from the observed
 values), so the results differ from those of \code{smcfcs()} under the
 same seed. Convergence is checked with the chain means and variances of
 \code{mice} (e.g. \code{plot(imp)}). The number of rejection sampling
-failures is written to the \code{loggedEvents}, e.g.
-\code{"3 rejection sampling failures; increase rjlimit"}, one row per
-chain. The count covers all variables of the block and all iterations
-of the call to \code{mice()} or \code{mice.mids()}.
+failures is written to the \code{loggedEvents}, one row per chain, e.g.
+\code{"3 rejection sampling failures (0.063\%)"}. The count covers all
+variables of the block and all iterations of the call to \code{mice()}
+or \code{mice.mids()}. The percentage is relative to the number of
+draws by rejection sampling, one per missing value of a \code{"norm"} or
+\code{"poisson"} covariate per iteration. If it is more than 1\\%, the
+message adds \code{"; increase rjlimit"}.
 
 \emph{Limitations.} The method does not support \code{where} differing
 from \code{is.na(data)} within the block, nor \code{ignore}. The

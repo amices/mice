@@ -447,7 +447,16 @@ test_that("MICE-IMPUTE-SMC-012: rejection sampling failures are logged", {
   log <- imp$loggedEvents
   expect_identical(log$dep, c("smc", "smc"))
   expect_equal(log$im, c(1, 2))
-  expect_true(all(grepl("^[0-9]+ rejection sampling failures?; increase rjlimit$", log$out)))
+  expect_true(all(grepl(
+    "^[0-9]+ rejection sampling failures? \\([0-9.]+%\\)(; increase rjlimit)?$",
+    log$out
+  )))
+  # one draw per missing x per iteration
+  nmis <- sum(is.na(dat$x))
+  expect_identical(
+    vapply(imp$cycleState$smc, function(s) s$rjDrawCount, numeric(1)),
+    c(2, 2) * nmis
+  )
 })
 
 test_that("MICE-IMPUTE-SMC-013: miceadds keeps its own mice.impute.smcfcs()", {

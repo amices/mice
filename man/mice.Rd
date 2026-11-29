@@ -312,7 +312,9 @@ per block and chain in the \code{mids} object, so that
 written to the \code{loggedEvents}, one row per block and chain. The
 count covers all variables of the block and all iterations of the call
 to \code{mice()} or \code{mice.mids()}; \code{it} is the last
-iteration.
+iteration. If the state also holds \code{rjDrawCount}, the number of
+draws by rejection sampling, the failures are given as a percentage of
+these draws.
 
 \emph{Skipping imputation:} The user may skip imputation of a column by
 setting its entry to the empty method: \code{""}. For complete columns without

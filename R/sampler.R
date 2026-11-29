@@ -345,30 +345,37 @@ init.cycle.states <- function(cycle.states, method, visitSequence, m) {
 }
 
 
-# Failure counts recorded in a cycle state, zero if absent
+# Failure counts recorded in a cycle state, zero if absent. rjdraws is the
+# number of draws by rejection sampling, counted by mice.impute.smc()
 fail.counts <- function(state) {
+  count <- function(x) if (is.null(x)) 0 else x
   c(
-    rj = if (is.null(state$rjFailCount)) 0 else state$rjFailCount,
-    flexsurv = if (is.null(state$flexsurvFailCount)) {
-      0
-    } else {
-      state$flexsurvFailCount
-    }
+    rj = count(state$rjFailCount),
+    rjdraws = count(state$rjDrawCount),
+    flexsurv = count(state$flexsurvFailCount)
   )
 }
 
 
-# Messages for the loggedEvents about failure counts
+# Messages for the loggedEvents about failure counts. The rejection
+# sampling failures are given as a percentage of the draws, if known, and
+# the advice to increase rjlimit only if that is more than 1 percent.
 fail.counts.message <- function(fails) {
   out <- character(0)
-  if (fails[["rj"]] > 0) {
+  rj <- fails[["rj"]]
+  if (rj > 0) {
+    draws <- if ("rjdraws" %in% names(fails)) fails[["rjdraws"]] else 0
+    pct <- if (draws > 0) 100 * rj / draws else NA
     out <- c(
       out,
       paste0(
-        fails[["rj"]],
+        rj,
         " rejection sampling failure",
-        if (fails[["rj"]] > 1) "s",
-        "; increase rjlimit"
+        if (rj > 1) "s",
+        if (!is.na(pct)) {
+          paste0(" (", format(signif(pct, 2), scientific = FALSE), "%)")
+        },
+        if (is.na(pct) || pct > 1) "; increase rjlimit"
       )
     )
   }
