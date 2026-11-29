@@ -1,6 +1,5 @@
 ---
 title: "Substantive-model-compatible imputation with `mice.impute.smc()`"
-author: "Stef van Buuren"
 date: "`r Sys.Date()`"
 output: rmarkdown::html_vignette
 vignette: >
