@@ -447,7 +447,7 @@ test_that("MICE-IMPUTE-SMC-012: rejection sampling failures are logged", {
   log <- imp$loggedEvents
   expect_identical(log$dep, c("smc", "smc"))
   expect_equal(log$im, c(1, 2))
-  expect_true(all(grepl("^rejection sampling failed [0-9]+ times", log$out)))
+  expect_true(all(grepl("^[0-9]+ rejection sampling failures?; increase rjlimit$", log$out)))
 })
 
 test_that("MICE-IMPUTE-SMC-013: miceadds keeps its own mice.impute.smcfcs()", {

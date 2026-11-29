@@ -119,7 +119,10 @@
 #' values), so the results differ from those of \code{smcfcs()} under the
 #' same seed. Convergence is checked with the chain means and variances of
 #' \code{mice} (e.g. \code{plot(imp)}). The number of rejection sampling
-#' failures is written to the \code{loggedEvents}.
+#' failures is written to the \code{loggedEvents}, e.g.
+#' \code{"3 rejection sampling failures; increase rjlimit"}, one row per
+#' chain. The count covers all variables of the block and all iterations
+#' of the call to \code{mice()} or \code{mice.mids()}.
 #'
 #' \emph{Limitations.} The method does not support \code{where} differing
 #' from \code{is.na(data)} within the block, nor \code{ignore}. The

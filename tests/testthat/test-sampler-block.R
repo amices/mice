@@ -220,14 +220,14 @@ test_that("SAMPLER-BLOCK-008: fail counts are logged once per call", {
   expect_identical(log1$it, rep(2, 6))
   expect_identical(log1$im, rep(1:3, each = 2))
   expect_identical(log1$dep, rep(c("B1", "B2"), 3))
-  expect_true(all(grepl("rejection sampling failed 2 times", log1$out)))
+  expect_true(all(grepl("^2 rejection sampling failures; increase rjlimit$", log1$out)))
 
   imp2 <- suppressWarnings(mice.mids(imp1, maxit = 3, print = FALSE))
   log2 <- imp2$loggedEvents
   expect_identical(nrow(log2), 12L)
   new <- log2[7:12, ]
   expect_identical(new$it, rep(5, 6))
-  expect_true(all(grepl("rejection sampling failed 3 times", new$out)))
+  expect_true(all(grepl("^3 rejection sampling failures; increase rjlimit$", new$out)))
 
   expect_null(run.state(maxit = 2)$loggedEvents)
 })
@@ -301,3 +301,16 @@ rm(
   list = c("mice.impute.probeplain", "mice.impute.probestate"),
   envir = globalenv()
 )
+
+test_that("SAMPLER-BLOCK-012: short messages for the fail counts", {
+  expect_identical(
+    fail.counts.message(c(rj = 1, flexsurv = 0)),
+    "1 rejection sampling failure; increase rjlimit"
+  )
+  expect_identical(
+    fail.counts.message(c(rj = 3, flexsurv = 2)),
+    c("3 rejection sampling failures; increase rjlimit",
+      "2 flexsurv fit failures")
+  )
+  expect_identical(fail.counts.message(c(rj = 0, flexsurv = 0)), character(0))
+})

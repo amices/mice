@@ -365,10 +365,10 @@ fail.counts.message <- function(fails) {
     out <- c(
       out,
       paste0(
-        "rejection sampling failed ",
         fails[["rj"]],
-        " times (across variables and iterations): ",
-        "consider increasing rjlimit"
+        " rejection sampling failure",
+        if (fails[["rj"]] > 1) "s",
+        "; increase rjlimit"
       )
     )
   }
@@ -376,9 +376,9 @@ fail.counts.message <- function(fails) {
     out <- c(
       out,
       paste0(
-        "flexsurv fit failed ",
         fails[["flexsurv"]],
-        " times (across variables and iterations)"
+        " flexsurv fit failure",
+        if (fails[["flexsurv"]] > 1) "s"
       )
     )
   }
