@@ -15,6 +15,7 @@
     x,
     wy = NULL,
     nfolds = 10,
+    family,
     ...
 ) {
   
@@ -28,7 +29,7 @@
   cv_lasso <- glmnet::cv.glmnet(
     x = xobs,
     y = yobs,
-    family = "gaussian",
+    family = family,
     nfolds = nfolds,
     alpha = 1
   )

@@ -61,27 +61,9 @@ mice.impute.lasso.select.logreg <- function(
   if (is.null(wy)) {
     wy <- !ry
   }
-  x_glmnet <- cbind(1, x)
-  xobs <- x_glmnet[ry, , drop = FALSE]
-  xmis <- x[wy, ]
-  yobs <- y[ry]
 
-  # Train imputation model
-  # used later in the estiamtion require this.
-  cv_lasso <- glmnet::cv.glmnet(
-    x = xobs,
-    y = yobs,
-    family = "binomial",
-    nfolds = nfolds,
-    alpha = 1
-  )
-
-  # Define Active Set
-  glmnet_coefs <- as.matrix(coef(cv_lasso, s = "lambda.min"))[, 1]
-  AS <- which((glmnet_coefs != 0)[-1]) # Non-zero reg coefficinets
-
-  # Perform regular logreg draw
-  xas <- x_glmnet[, AS, drop = FALSE]
+  family <-  "binomial"
+  xas <- .mice.impute.lasso.select(y, ry, x, wy, nfolds, family, ...)
   vec <- mice.impute.logreg(
     y = y,
     ry = ry,

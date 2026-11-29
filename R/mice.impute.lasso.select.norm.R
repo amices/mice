@@ -62,8 +62,8 @@ mice.impute.lasso.select.norm <- function(
   if (is.null(wy)) {
     wy <- !ry
   }
-  
-  xas <- .mice.impute.lasso.select(y, ry, x, wy, nfolds, ...)
+  family = "gaussian"
+  xas <- .mice.impute.lasso.select(y, ry, x, wy, nfolds, family, ...)
   vec <- mice.impute.norm(
     y = y,
     ry = ry,

@@ -71,7 +71,8 @@ mice.impute.lasso.select.pmm <- function(
     wy <- !ry
   }
   
-  xas <- .mice.impute.lasso.select(y, ry, x, wy, nfolds, ...)
+  family <- "gaussian"
+  xas <- .mice.impute.lasso.select(y, ry, x, wy, nfolds, family, ...)
   
   vec <- mice.impute.pmm(
     y = y,
