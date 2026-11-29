@@ -154,9 +154,13 @@ imp1 <- mice(dat1,
   blocks = blocks1, method = c(smc = "smc"),
   formulas = list(smc = f1),
   blots = list(smc = list(smtype = "lm")),
-  m = 10, maxit = 10, seed = 1, print = FALSE
+  m = 50, maxit = 10, seed = 1, print = FALSE
 )
 ```
+
+We use `m = 50` imputations here, more than in the other examples,
+because the differences between the methods are small, and with fewer
+imputations they would vary noticeably from run to run.
 
 The methods for the covariates were set by default: `"norm"` for `lpr`,
 `ses` and `iqv`, and `"logreg"` for `sex`, which is coded 0/1. The missing
@@ -167,7 +171,7 @@ also fit the model to the complete cases, and to imputations by standard
 
 ```{r}
 fit1 <- with(imp1, lm(lpo ~ lpr + ses + lpr:ses + sex + iqv))
-imp1.fcs <- mice(dat1, m = 10, maxit = 10, seed = 1, print = FALSE)
+imp1.fcs <- mice(dat1, m = 50, maxit = 10, seed = 1, print = FALSE)
 fit1.fcs <- with(imp1.fcs, lm(lpo ~ lpr + ses + lpr:ses + sex + iqv))
 fit1.cc <- lm(f1, data = dat1)
 compare(CC = fit1.cc, FCS = fit1.fcs, SMC = fit1)
@@ -178,15 +182,16 @@ the posttest per point of the pretest. At average SES, one extra point on
 the pretest predicts about 0.68 point more on the posttest. For a pupil whose
 SES is one standard deviation (about 11 points) above average, one extra
 point on the pretest predicts 0.68 - 11 × 0.0044 ≈ 0.63 point more on the
-posttest. Standard FCS
-gives a smaller interaction than the complete-case analysis, because its
-imputation models do not contain it, so the imputed values carry no
-interaction. SMC-FCS gives an estimate close to the complete-case value.
-The differences are small compared to the standard errors. That is
-expected here: only 16% of the pupils have one or more missing values,
-so the imputed values have a limited influence on the estimates. The
-larger the fraction of missing data, the more the imputation model
-matters. The main effects agree across the three analyses.
+posttest.
+
+Standard FCS gives a smaller interaction than the complete-case analysis,
+because its imputation models do not contain it. SMC-FCS gives an
+estimate close to the complete-case value. Here the difference is small,
+about half a standard error, because only 16% of the pupils have one or
+more missing values. It is systematic, though: in repeated runs with
+other seeds, standard FCS gave a weaker interaction than SMC-FCS every
+time. The larger the fraction of missing data, the more the imputation
+model matters. The main effects agree across the three analyses.
 
 Note that this example ignores the clustering of pupils within schools.
 SMC-FCS does not support multilevel substantive models.
