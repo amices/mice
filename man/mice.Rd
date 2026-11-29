@@ -290,7 +290,9 @@ mechanism allows uses to write customized imputation function,
 
 \emph{Block methods:} A method with a \code{format} argument, such as
 \code{mice.impute.jomoImpute()}, imputes all variables of a block at
-once. It gets the data with the missing cells of the block set to
+once. Built-in block methods are \code{jomoImpute}, \code{panImpute},
+\code{mpmm}, and \code{smc} for substantive-model-compatible
+imputation by SMC-FCS (see \code{\link{mice.impute.smc}}). It gets the data with the missing cells of the block set to
 \code{NA}, together with either the block's formula (\code{formula}) or
 its row of the \code{predictorMatrix} (\code{type}), and the entries of
 \code{blots[[block]]}. It returns a list with the imputations of each

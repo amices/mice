@@ -1,4 +1,23 @@
-# mice 3.20.1
+# mice 3.20.dev
+
+### New features
+
+* **`mice.impute.smc()`: substantive-model-compatible imputation of a
+  block.** The new block method `"smc"` imputes the incomplete outcome
+  and covariates of a substantive model by SMC-FCS (Bartlett et al.,
+  2015) inside the Gibbs sampler of `mice()`, by one call of
+  `smcfcs::smcfcs.cycle()` per iteration, while other variables are
+  imputed by ordinary methods, e.g. `pmm`. The substantive model is the
+  block's formula in `formulas`, e.g.
+  `formulas = list(smc = y ~ x1 + I(x1^2) + x2)`, and the block must hold
+  exactly its incomplete variables. Further arguments go in `blots`:
+  `smtype` (`"lm"`, `"logistic"`, `"brlogistic"`, `"poisson"`,
+  `"coxph"` or `"compet"`), `smmethod`, `auxiliary`, `predictorMatrix`
+  and `rjlimit`. Auxiliary variables are used only when listed in
+  `auxiliary`. Rejection sampling failures are written to
+  `loggedEvents`. The method is called `smc` because `miceadds` has its
+  own `mice.impute.smcfcs()`. Requires a version of `smcfcs` with
+  `smcfcs.cycle()`. Designed with Jonathan Bartlett.
 
 ### Changes for block methods
 
