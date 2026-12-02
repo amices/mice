@@ -46,6 +46,45 @@
   Block methods without these arguments behave as before. This prepares
   for a block method that calls `smcfcs::smcfcs.cycle()`.
 
+# mice 3.20.1
+
+### Minor changes
+
+* `with()` now accepts a formula stored in a variable, as in
+  `f <- bmi ~ age; with(imp, lm(f))`. Before, `lm()` looked up the
+  variables of `f` in the environment where `f` was created, not in the
+  completed data, and failed or silently used other data. As for a
+  formula with a dot (#265), `with()` adds `data = .mice.data` when the
+  top-level call has such a formula and no `data` argument (#814).
+
+### Bug fixes
+
+* Fixes `mice.mids()` mixing up the rows of `chainMean` and `chainVar`
+  when the blocks list the variables in another order than the data, as
+  in `blocks = list(a = c("bmi", "chl"), "hyp")` for `nhanes`. Rows then
+  showed the chain of another variable or `NA`, and `plot()` of the
+  continued object could fail. The rows now hold all columns of the data
+  in data order, as after `mice()`. The imputations were not affected
+  (#815).
+* `remove.lindep()` drops the predictors when only one usable outcome
+  observation remains, so that the sampler uses an intercept-only fit
+  (#803, #812). Thanks @M-Colley
+* `md.pattern()` no longer fails on data with one row, e.g.
+  `md.pattern(nhanes[2, ])` (#805, #808). Thanks @M-Colley
+* `ampute()` no longer fails when `freq` is longer than the number of
+  patterns; it now keeps the first `nrow(patterns)` frequencies (#806,
+  #810). Thanks @M-Colley
+* `ampute()` keeps `type` and `odds` of each pattern aligned when it
+  removes patterns containing only ones (#807, #811). Thanks @M-Colley
+* `flux()` and `fluxplot()` with `local` return one row for each variable
+  in `local`. Before, `pobs` and `fico` covered all columns of the data,
+  so their values did not line up with the other statistics, and the plot
+  labels were wrong (#813). Thanks @chenyangsu
+* The internal `barnard.rubin()` recycles a single `dfcom` over all
+  terms. Before, it returned the degrees of freedom of the first term
+  only. `pool()` and `pool.scalar()` were not affected (#804, #809).
+  Thanks @M-Colley
+
 # mice 3.20.0
 
 ### Major changes

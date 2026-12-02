@@ -216,29 +216,19 @@ mice.mids <- function(
   imp <- q$imp
 
   ## combine with previous chainMean and chainVar
-  vnames <- unique(unlist(obj$blocks))
-  nvis <- length(vnames)
+  # the rows are the columns of the data, as in mice(); match them by name
   if (!is.null(obj$chainMean)) {
-    chainMean <- chainVar <- array(
-      0,
-      dim = c(nvis, to, obj$m),
-      dimnames = list(
-        vnames,
-        seq_len(to),
-        paste("Chain", seq_len(obj$m))
-      )
-    )
-    for (j in seq_len(nvis)) {
-      if (obj$iteration == 0) {
-        chainMean[j, , ] <- q$chainMean[j, , ]
-        chainVar[j, , ] <- q$chainVar[j, , ]
-      } else {
-        chainMean[j, seq_len(obj$iteration), ] <- obj$chainMean[j, , ]
-        chainVar[j, seq_len(obj$iteration), ] <- obj$chainVar[j, , ]
-        chainMean[j, from:to, ] <- q$chainMean[j, , ]
-        chainVar[j, from:to, ] <- q$chainVar[j, , ]
-      }
+    vnames <- rownames(q$chainMean)
+    chainMean <- chainVar <- initialize.chain(vnames, to, obj$m)
+    if (obj$iteration > 0) {
+      old <- intersect(vnames, rownames(obj$chainMean))
+      chainMean[old, seq_len(obj$iteration), ] <-
+        obj$chainMean[old, , , drop = FALSE]
+      chainVar[old, seq_len(obj$iteration), ] <-
+        obj$chainVar[old, , , drop = FALSE]
     }
+    chainMean[, from:to, ] <- q$chainMean
+    chainVar[, from:to, ] <- q$chainVar
   } else {
     chainMean <- chainVar <- NULL
   }
