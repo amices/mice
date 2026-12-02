@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">mice</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.20.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.20.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -46,6 +46,32 @@
       <small>Source: <a href="https://github.com/amices/mice/blob/HEAD/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="3.20.2" id="mice-3202">mice 3.20.2<a class="anchor" aria-label="anchor" href="#mice-3202"></a></h2>
+<div class="section level4">
+<h4 id="breaking-changes-3-20-2">Breaking changes<a class="anchor" aria-label="anchor" href="#breaking-changes-3-20-2"></a></h4>
+<ul><li>
+<strong>Every block gets an imputation method, also a block without missing data.</strong> <code><a href="../reference/make.method.html">make.method()</a></code> and <code><a href="../reference/mice.html">mice()</a></code> now give the default method for its type to a block without cells to impute, e.g. <code>age = "pmm"</code> for <code>nhanes</code>, and keep a method that the user specifies for such a block. Before, these blocks got the empty method <code>""</code>. <code><a href="../reference/mice.html">mice()</a></code> does not call the method of a block without cells to impute, so imputations do not change. Whether a block is imputed follows from <code>where</code>, as for the rows of <code>predictorMatrix</code>. The empty method <code>""</code> now means that the block should not be imputed. Code that uses <code>method != ""</code> to find the imputed variables should use <code>nimp(imp$where, imp$blocks) &gt; 0</code> instead. <code><a href="../reference/mice.html">mice()</a></code> no longer warns about a type mismatch for the method of a block without cells to impute, e.g. <code>polr</code> for the complete numeric <code>age</code> in <code>nhanes</code> (<a href="https://github.com/amices/mice/issues/602" class="external-link">#602</a>).</li>
+</ul></div>
+<div class="section level4">
+<h4 id="minor-changes-3-20-2">Minor changes<a class="anchor" aria-label="anchor" href="#minor-changes-3-20-2"></a></h4>
+<ul><li>
+<strong>Date and time variables.</strong> <code>Date</code>, <code>POSIXct</code> and <code>difftime</code> variables get <code>pmm</code> and are imputed as numbers, and keep their class, time zone and units. Before, <code><a href="../reference/mice.html">mice()</a></code> stopped with an error on an incomplete <code>Date</code> variable (<a href="https://github.com/amices/mice/issues/602" class="external-link">#602</a>).</li>
+<li>
+<strong>Character variables.</strong> <code><a href="../reference/make.method.html">make.method()</a></code> gives the empty method to a variable of a type that <code><a href="../reference/mice.html">mice()</a></code> cannot impute, such as character. Its missing values stay <code>NA</code> and are written to <code>loggedEvents</code>, with the advice to convert the variable to a factor or a number. A character variable that is removed as a predictor is now logged as <code>"character"</code> instead of <code>"constant"</code> (<a href="https://github.com/amices/mice/issues/602" class="external-link">#602</a>).</li>
+<li>
+<code>mice.mids(newdata = ...)</code> adds a block that was complete in the training data and has missing values in <code>newdata</code> to the <code>visitSequence</code>, also when the user specified a <code>visitSequence</code> without it. Before, its missing values in <code>newdata</code> were not imputed by the model. The method of such a block, also a passive one, is used (<a href="https://github.com/amices/mice/issues/602" class="external-link">#602</a>).</li>
+<li>The keywords <code>visitSequence = "roman"</code> and <code>"arabic"</code> keep the blocks without cells to impute, as <code>NULL</code>, <code>"monotone"</code> and <code>"revmonotone"</code> already did. <code>"roman"</code> now gives the same <code>visitSequence</code> as the default <code>NULL</code>, as <code><a href="../reference/mice.html">?mice</a></code> says. <code><a href="../reference/mice.html">mice()</a></code> does not impute these blocks, so imputations do not change, but <code>mice.mids(newdata = ...)</code> needs them when <code>newdata</code> has missing values in such a block. <code><a href="../reference/mice.html">?mice</a></code> now describes the default <code>NULL</code> and what each keyword does (<a href="https://github.com/amices/mice/issues/818" class="external-link">#818</a>).</li>
+</ul></div>
+<div class="section level4">
+<h4 id="bug-fixes-3-20-2">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-3-20-2"></a></h4>
+<ul><li>
+<code>visitSequence</code> with the name of a single block, e.g. <code>visitSequence = "bmi"</code>, gave the error “‘arg’ should be one of”roman”, …“. A single string is now taken as a keyword only if it is not the name of a block (<a href="https://github.com/amices/mice/issues/818" class="external-link">#818</a>).</li>
+<li>A <code>POSIXct</code> or <code>POSIXlt</code> predictor no longer makes <code><a href="../reference/mice.html">mice()</a></code> stop. As seconds since 1970 (about 1e9), a date-time that varies by minutes or hours was almost collinear with the intercept, so the predictor matrix could not be inverted, even for complete date-time columns. Date-time predictors now enter the imputation model centered at their mean, which changes only the intercept, so imputations that worked before are the same up to rounding. <code>Date</code> and <code>difftime</code> predictors are not changed. The warning “Data contain POSIX date-time columns” is removed (<a href="https://github.com/amices/mice/issues/817" class="external-link">#817</a>).</li>
+<li>
+<code><a href="../reference/cbind.html">cbind()</a></code> of a <code>mids</code> object and a data frame with one column, e.g. <code>cbind(imp, data.frame(z = 1:25))</code>, added the column once for every row, as <code>z</code>, <code>z.1</code>, …, <code>z.24</code>. It now adds one column <code>z</code>. A single value, as in <code>cbind(imp, 7)</code>, is still recycled (<a href="https://github.com/amices/mice/issues/816" class="external-link">#816</a>).</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="3.20.1" id="mice-3201">mice 3.20.1<a class="anchor" aria-label="anchor" href="#mice-3201"></a></h2>
 <div class="section level4">

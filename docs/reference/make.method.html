@@ -17,7 +17,7 @@ specifies the method for each block."><meta property="og:image" content="https:/
 
     <a class="navbar-brand me-2" href="../index.html">mice</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.20.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.20.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -77,15 +77,7 @@ values are coded as <code>NA</code>.</p></dd>
 
 
 <dt id="arg-where">where<a class="anchor" aria-label="anchor" href="#arg-where"></a></dt>
-<dd><p>A data frame or matrix with logicals of the same dimensions
-as <code>data</code> indicating where in the data the imputations should be
-created. The default, <code>where = is.na(data)</code>, specifies that the
-missing data should be imputed. The <code>where</code> argument may be used to
-overimpute observed data, or to skip imputations for selected missing values.
-Note: Imputation methods that generate imputations outside of
-<code>mice</code>, like <code><a href="mice.impute.panImpute.html">mice.impute.panImpute()</a></code> may depend on a complete
-predictor space. In that case, a custom <code>where</code> matrix can not be
-specified.</p></dd>
+<dd><p>Not used. Kept for compatibility.</p></dd>
 
 
 <dt id="arg-blocks">blocks<a class="anchor" aria-label="anchor" href="#arg-blocks"></a></dt>
@@ -118,6 +110,18 @@ levels) <code>polr</code>, proportional odds model for (ordered, &gt; 2 levels).
     <p>Vector of <code>length(blocks)</code> element with method names</p>
     </div>
     <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>Every block gets the default method for the type of its variables,
+also a block without missing data. <code><a href="mice.html">mice()</a></code> does not call the
+method of a block without cells to impute, so the method has no effect
+there, except when <code><a href="mice.mids.html">mice.mids()</a></code> imputes <code>newdata</code>.
+<code>Date</code>, <code>POSIXct</code> and <code>difftime</code> variables get the method
+for numeric data. A block with a variable of a type that <code>mice</code>
+cannot impute, such as character, gets the empty method <code>""</code>.
+In mice 3.20.1 and earlier, <code>make.method()</code> gave the empty method
+to blocks without cells to impute.</p>
+    </div>
+    <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><code><a href="mice.html">mice</a></code></p></div>
     </div>
@@ -125,8 +129,8 @@ levels) <code>polr</code>, proportional odds model for (ordered, &gt; 2 levels).
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="fu">make.method</span><span class="op">(</span><span class="va">nhanes2</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      age      bmi      hyp      chl </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       ""    "pmm" "logreg"    "pmm" </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       age       bmi       hyp       chl </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> "polyreg"     "pmm"  "logreg"     "pmm" </span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
