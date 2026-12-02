@@ -67,10 +67,26 @@
 #' \code{method='myfunc'}.  To call it only for, say, column 2 specify
 #' \code{method=c('norm','myfunc','logreg',\dots{})}.
 #'
+#' \emph{Blocks without cells to impute:} By default, every block gets a
+#' method, also a block without missing data. Whether \code{mice()} calls
+#' the method follows from \code{where}: a block with \code{nimp(where,
+#' blocks) == 0} is not imputed, and its method is kept in the \code{mids}
+#' object. Such a method is used when \code{\link{mice.mids}()} imputes
+#' \code{newdata} with missing values in that block. To find the imputed
+#' blocks, use \code{nimp(imp$where, imp$blocks) > 0}, not
+#' \code{imp$method != ""}.
+#'
+#' \emph{Column types:} \code{mice()} imputes numeric, logical and factor
+#' columns, and \code{Date}, \code{POSIXct} and \code{difftime} columns,
+#' which are imputed as numbers and keep their class. \code{make.method()}
+#' gives the empty method to columns of other types, such as character.
+#' Missing values in such a column are not imputed and are written to
+#' \code{loggedEvents}. Convert the column to a factor or a number to impute
+#' it.
+#'
 #' \emph{Skipping imputation:} The user may skip imputation of a column by
-#' setting its entry to the empty method: \code{""}. For complete columns without
-#' missing data \code{mice} will automatically set the empty method. Setting t
-#' he empty method does not produce imputations for the column, so any missing
+#' setting its entry to the empty method: \code{""}. Setting the
+#' empty method does not produce imputations for the column, so any missing
 #' cells remain \code{NA}. If column A contains \code{NA}'s and is used as
 #' predictor in the imputation model for column B, then \code{mice} produces no
 #' imputations for the rows in B where A is missing. The imputed data
@@ -211,8 +227,9 @@
 #' used for each column in data. If specified as a single string, the same
 #' method will be used for all blocks. The default imputation method (when no
 #' argument is specified) depends on the measurement level of the target column,
-#' as regulated by the \code{defaultMethod} argument. Columns that need
-#' not be imputed have the empty method \code{""}. See details.
+#' as regulated by the \code{defaultMethod} argument. The empty method
+#' \code{""} skips the imputation of a block. A method for a block without
+#' cells to impute (see \code{where}) is kept, but not called. See details.
 #' @param predictorMatrix A numeric matrix of \code{length(blocks)} rows
 #' and \code{ncol(data)} columns, containing 0/1 data specifying
 #' the set of predictors to be used for each target column.
@@ -555,7 +572,13 @@ mice <- function(
     blocks = blocks,
     defaultMethod = defaultMethod
   )
-  cluster.na <- check.cluster.missing(data, predictorMatrix, method, blocks)
+  cluster.na <- check.cluster.missing(
+    data,
+    predictorMatrix,
+    method,
+    blocks,
+    where
+  )
   post <- check.post(post, data)
   blots <- check.blots(blots, data, blocks)
   ignore <- check.ignore(ignore, data)
@@ -580,6 +603,19 @@ mice <- function(
     .mice.state$dep <- h
     .mice.state$meth <- method[[h]]
     updateLog(out = "no predictors: imputed by an intercept-only model")
+  }
+  for (j in no.imputable.type(data, method, where, blocks)) {
+    .mice.state$dep <- j
+    .mice.state$meth <- ""
+    updateLog(
+      out = paste0(
+        "type '",
+        class(data[[j]])[1L],
+        "' cannot be imputed: ",
+        sum(where[, j]),
+        " values stay missing. Convert to a factor or numeric to impute"
+      )
+    )
   }
   for (j in cluster.na) {
     .mice.state$dep <- j
