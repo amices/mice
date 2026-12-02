@@ -1,3 +1,16 @@
+# mice 3.20.1.9000
+
+### Bug fixes
+
+* A `POSIXct` or `POSIXlt` predictor no longer makes `mice()` stop. As
+  seconds since 1970 (about 1e9), a date-time that varies by minutes or
+  hours was almost collinear with the intercept, so the predictor matrix
+  could not be inverted, even for complete date-time columns. Date-time
+  predictors now enter the imputation model centered at their mean, which
+  changes only the intercept, so imputations that worked before are the
+  same up to rounding. `Date` and `difftime` predictors are not changed. The warning
+  "Data contain POSIX date-time columns" is removed (#817).
+
 # mice 3.20.1
 
 ### Minor changes
