@@ -2,6 +2,14 @@
 
 ### Bug fixes
 
+* A `POSIXct` or `POSIXlt` predictor no longer makes `mice()` stop. As
+  seconds since 1970 (about 1e9), a date-time that varies by minutes or
+  hours was almost collinear with the intercept, so the predictor matrix
+  could not be inverted, even for complete date-time columns. Date-time
+  predictors now enter the imputation model centered at their mean, which
+  changes only the intercept, so imputations that worked before are the
+  same up to rounding. `Date` and `difftime` predictors are not changed. The warning
+  "Data contain POSIX date-time columns" is removed (#817).
 * `cbind()` of a `mids` object and a data frame with one column, e.g.
   `cbind(imp, data.frame(z = 1:25))`, added the column once for every row,
   as `z`, `z.1`, ..., `z.24`. It now adds one column `z`. A single value,

@@ -242,6 +242,10 @@
 #' other codes (e.g, \code{2} or \code{-2}) are also allowed. The cluster
 #' variable (code \code{-2}) can be integer, numeric or factor, but not
 #' character. See the article "Codes in the predictor matrix".
+#' A \code{POSIXct} or \code{POSIXlt} predictor enters the imputation model
+#' as its number of seconds, centered at its mean, also in a formula
+#' (e.g. \code{I(time^2)} is the square of the centered value). Block methods
+#' such as \code{jomoImpute} get the data as they are.
 #' @param ignore A logical vector of \code{nrow(data)} elements indicating
 #' which rows are ignored when creating the imputation model. The default
 #' \code{NULL} includes all rows that have an observed value of the variable

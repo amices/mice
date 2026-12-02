@@ -144,8 +144,8 @@ estimice <- function(x, y, ls.meth = "qr", ridge = 1e-05, ...) {
           stop(
             "mice could not invert the predictor matrix, even after applying a ridge penalty.\n",
             "This is likely caused by predictors on very different scales ",
-            "(e.g. POSIX date-time variables stored as large numbers ~1e9-1e10).\n",
-            "Consider standardising your predictors or removing date-time variables before imputing.",
+            "(e.g. a predictor with values around 1e9 that vary only slightly).\n",
+            "Consider standardising your predictors before imputing.",
             call. = FALSE
           )
         }
@@ -187,8 +187,8 @@ estimice <- function(x, y, ls.meth = "qr", ridge = 1e-05, ...) {
           stop(
             "mice could not invert the predictor matrix, even after applying a ridge penalty.\n",
             "This is likely caused by predictors on very different scales ",
-            "(e.g. POSIX date-time variables stored as large numbers ~1e9-1e10).\n",
-            "Consider standardising your predictors or removing date-time variables before imputing.",
+            "(e.g. a predictor with values around 1e9 that vary only slightly).\n",
+            "Consider standardising your predictors before imputing.",
             call. = FALSE
           )
         }
