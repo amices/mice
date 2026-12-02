@@ -91,8 +91,9 @@ length \code{length(blocks)}, specifying the imputation method to be
 used for each column in data. If specified as a single string, the same
 method will be used for all blocks. The default imputation method (when no
 argument is specified) depends on the measurement level of the target column,
-as regulated by the \code{defaultMethod} argument. Columns that need
-not be imputed have the empty method \code{""}. See details.}
+as regulated by the \code{defaultMethod} argument. The empty method
+\code{""} skips the imputation of a block. A method for a block without
+cells to impute (see \code{where}) is kept, but not called. See details.}
 
 \item{predictorMatrix}{A numeric matrix of \code{length(blocks)} rows
 and \code{ncol(data)} columns, containing 0/1 data specifying
@@ -105,7 +106,11 @@ rows and columns with all 1's, except for the diagonal.
 Note: For two-level imputation models (which have \code{"2l"} in their names)
 other codes (e.g, \code{2} or \code{-2}) are also allowed. The cluster
 variable (code \code{-2}) can be integer, numeric or factor, but not
-character. See the article "Codes in the predictor matrix".}
+character. See the article "Codes in the predictor matrix".
+A \code{POSIXct} or \code{POSIXlt} predictor enters the imputation model
+as its number of seconds, centered at its mean, also in a formula
+(e.g. \code{I(time^2)} is the square of the centered value). Block methods
+such as \code{jomoImpute} get the data as they are.}
 
 \item{visitSequence}{A vector of block names of arbitrary length, specifying the
 sequence of blocks that are imputed during one iteration of the Gibbs
