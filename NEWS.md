@@ -1,3 +1,39 @@
+# mice 3.20.1.9000
+
+### Breaking changes
+
+* **Every block gets an imputation method, also a block without missing
+  data.** `make.method()` and `mice()` now give the default method for its
+  type to a block without cells to impute, e.g. `age = "pmm"` for
+  `nhanes`, and keep a method that the user specifies for such a block.
+  Before, these blocks got the empty method `""`. `mice()` does not call
+  the method of a block without cells to impute, so imputations do not
+  change. Whether a block is imputed follows from `where`, as for the rows
+  of `predictorMatrix`. The empty method `""` now means that the block
+  should not be imputed. Code that uses `method != ""` to find the imputed
+  variables should use `nimp(imp$where, imp$blocks) > 0` instead.
+  `mice()` no longer warns about a type mismatch for the method of a block
+  without cells to impute, e.g. `polr` for the complete numeric `age` in
+  `nhanes` (#602).
+
+### Minor changes
+
+* **Date and time variables.** `Date`, `POSIXct` and `difftime` variables
+  get `pmm` and are imputed as numbers, and keep their class, time zone and
+  units. Before, `mice()` stopped with an error on an incomplete `Date`
+  variable (#602).
+* **Character variables.** `make.method()` gives the empty method to a
+  variable of a type that `mice()` cannot impute, such as character. Its
+  missing values stay `NA` and are written to `loggedEvents`, with the
+  advice to convert the variable to a factor or a number. A character
+  variable that is removed as a predictor is now logged as `"character"`
+  instead of `"constant"` (#602).
+* `mice.mids(newdata = ...)` adds a block that was complete in the
+  training data and has missing values in `newdata` to the
+  `visitSequence`, also when the user specified a `visitSequence` without
+  it. Before, its missing values in `newdata` were not imputed by the
+  model. The method of such a block, also a passive one, is used (#602).
+
 # mice 3.20.1
 
 ### Minor changes

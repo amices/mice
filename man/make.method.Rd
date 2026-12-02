@@ -15,15 +15,7 @@ make.method(
 \item{data}{A data frame or a matrix containing the incomplete data.  Missing
 values are coded as \code{NA}.}
 
-\item{where}{A data frame or matrix with logicals of the same dimensions
-as \code{data} indicating where in the data the imputations should be
-created. The default, \code{where = is.na(data)}, specifies that the
-missing data should be imputed. The \code{where} argument may be used to
-overimpute observed data, or to skip imputations for selected missing values.
-Note: Imputation methods that generate imputations outside of
-\code{mice}, like \code{mice.impute.panImpute()} may depend on a complete
-predictor space. In that case, a custom \code{where} matrix can not be
-specified.}
+\item{where}{Not used. Kept for compatibility.}
 
 \item{blocks}{List of vectors with variable names per block. List elements
 may be named to identify blocks. Variables within a block are
@@ -53,6 +45,17 @@ Vector of \code{length(blocks)} element with method names
 This helper function creates a valid \code{method} vector. The
 \code{method} vector is an argument to the \code{mice} function that
 specifies the method for each block.
+}
+\details{
+Every block gets the default method for the type of its variables,
+also a block without missing data. \code{mice()} does not call the
+method of a block without cells to impute, so the method has no effect
+there, except when \code{\link{mice.mids}()} imputes \code{newdata}.
+\code{Date}, \code{POSIXct} and \code{difftime} variables get the method
+for numeric data. A block with a variable of a type that \code{mice}
+cannot impute, such as character, gets the empty method \code{""}.
+In mice 3.20.1 and earlier, \code{make.method()} gave the empty method
+to blocks without cells to impute.
 }
 \examples{
 make.method(nhanes2)
