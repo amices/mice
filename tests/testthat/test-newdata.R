@@ -55,16 +55,45 @@ test_that("NEWDATA-005: `newdata` uses a common seed", {
 # Methods for variables that were complete in the training data (#753)
 imp753 <- mice(nhanes, m = 2, maxit = 2, print = FALSE, seed = 1)
 
-test_that("NEWDATA-006: a variable complete in training gets the default method", {
+test_that("NEWDATA-006: a variable complete in training is imputed by its method", {
+  expect_equal(unname(imp753$method["age"]), "pmm")
   nd <- nhanes[2, ]
   nd[1, "age"] <- NA
-  expect_message(
-    imp <- mice.mids(imp753, newdata = nd, print = FALSE),
-    "`age`"
+  expect_no_message(
+    imp <- mice.mids(imp753, newdata = nd, print = FALSE)
   )
   expect_equal(unname(imp$method["age"]), "pmm")
   expect_false(anyNA(complete(imp, 1)))
   expect_false(anyNA(complete(imp, 2)))
+})
+
+test_that("NEWDATA-006b: method \"\" of a complete variable gets the default method", {
+  # objects from mice 3.20.1 and earlier have "" for complete variables
+  imp0 <- imp753
+  imp0$method["age"] <- ""
+  nd <- nhanes[2, ]
+  nd[1, "age"] <- NA
+  expect_message(
+    imp <- mice.mids(imp0, newdata = nd, print = FALSE),
+    "`age`"
+  )
+  expect_equal(unname(imp$method["age"]), "pmm")
+  expect_false(anyNA(complete(imp, 1)))
+})
+
+test_that("NEWDATA-006c: a passive method of a complete variable is kept", {
+  d <- nhanes
+  d$age2 <- d$age^2
+  meth <- make.method(d)
+  meth["age2"] <- "~ I(age^2)"
+  imp0 <- mice(d, method = meth, m = 1, maxit = 1, print = FALSE, seed = 1)
+  expect_equal(unname(imp0$method["age2"]), "~ I(age^2)")
+  nd <- d[2, ]
+  nd[1, c("age", "age2")] <- NA
+  imp <- mice.mids(imp0, newdata = nd, print = FALSE)
+  expect_equal(unname(imp$method["age2"]), "~ I(age^2)")
+  cd <- complete(imp, 1)
+  expect_equal(cd$age2[nrow(cd)], cd$age[nrow(cd)]^2)
 })
 
 test_that("NEWDATA-007: no NA propagation to variables that have a method", {
@@ -92,7 +121,7 @@ test_that("NEWDATA-009: a filled block is added to a visitSequence without it", 
     maxit = 1,
     print = FALSE,
     seed = 1,
-    visitSequence = "roman"
+    visitSequence = c("bmi", "hyp", "chl")
   )
   expect_false("age" %in% imp0$visitSequence)
   nd <- nhanes[2, ]

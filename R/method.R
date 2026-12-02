@@ -3,7 +3,18 @@
 #' This helper function creates a valid \code{method} vector. The
 #' \code{method} vector is an argument to the \code{mice} function that
 #' specifies the method for each block.
+#'
+#' Every block gets the default method for the type of its variables,
+#' also a block without missing data. \code{mice()} does not call the
+#' method of a block without cells to impute, so the method has no effect
+#' there, except when \code{\link{mice.mids}()} imputes \code{newdata}.
+#' \code{Date}, \code{POSIXct} and \code{difftime} variables get the method
+#' for numeric data. A block with a variable of a type that \code{mice}
+#' cannot impute, such as character, gets the empty method \code{""}.
+#' In mice 3.20.1 and earlier, \code{make.method()} gave the empty method
+#' to blocks without cells to impute.
 #' @inheritParams mice
+#' @param where Not used. Kept for compatibility.
 #' @return Vector of \code{length(blocks)} element with method names
 #' @seealso \code{\link{mice}}
 #' @examples
@@ -19,19 +30,37 @@ make.method <- function(
   names(method) <- names(blocks)
   for (j in names(blocks)) {
     yvar <- blocks[[j]]
-    if (length(yvar) == 1L) {
-      y <- data[, yvar]
-      k <- assign.method(y)
-    } else {
-      y <- data[, yvar]
-      def <- sapply(y, assign.method)
-      k <- ifelse(all(diff(def) == 0), k <- def[1], 1)
+    y <- data[, yvar, drop = FALSE]
+    if (!all(vapply(y, is.imputable.type, logical(1)))) {
+      # no method exists for this type, e.g. character
+      next
     }
+    def <- vapply(y, assign.method, numeric(1))
+    k <- if (all(def == def[1L])) def[1L] else 1
     method[j] <- defaultMethod[k]
   }
-  nimp <- nimp(where, blocks)
-  method[nimp == 0] <- ""
   method
+}
+
+# TRUE for the column types that mice can impute: numeric, factor,
+# logical, and the date and time classes, which are imputed as numbers
+is.imputable.type <- function(y) {
+  is.numeric(y) || is.factor(y) || is.logical(y) || is.time(y)
+}
+
+is.time <- function(y) {
+  inherits(y, c("Date", "POSIXct", "difftime"))
+}
+
+# Gives the numbers v the class and attributes of the time vector
+# template, e.g. Date, POSIXct with its time zone, or difftime with its
+# units
+restore.time <- function(v, template) {
+  a <- attributes(template)
+  a <- a[intersect(names(a), c("class", "tzone", "units"))]
+  v <- as.numeric(v)
+  attributes(v) <- a
+  v
 }
 
 
@@ -53,7 +82,13 @@ check.method <- function(method, data, where, blocks, defaultMethod) {
       stop("Cannot have a passive imputation method for every column.")
     }
     method <- rep(method, length(blocks))
-    method[nimp == 0] <- ""
+    # no method exists for some types, e.g. character
+    imputable <- vapply(
+      blocks,
+      function(b) all(vapply(data[, b, drop = FALSE], is.imputable.type, logical(1))),
+      logical(1)
+    )
+    method[!imputable] <- ""
   }
 
   # check the length of the argument
@@ -104,8 +139,12 @@ check.method <- function(method, data, where, blocks, defaultMethod) {
     )
   }
 
-  # type checks on built-in imputation methods
+  # type checks on built-in imputation methods, for the blocks with cells
+  # to impute (the method of other blocks is not called)
   for (j in names(blocks)) {
+    if (nimp[[j]] == 0L) {
+      next
+    }
     vname <- blocks[[j]]
     y <- data[, vname, drop = FALSE]
     mj <- method[j]
@@ -177,7 +216,6 @@ check.method <- function(method, data, where, blocks, defaultMethod) {
       )
     }
   }
-  method[nimp == 0] <- ""
   unlist(method)
 }
 

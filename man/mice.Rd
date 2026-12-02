@@ -40,8 +40,9 @@ length \code{length(blocks)}, specifying the imputation method to be
 used for each column in data. If specified as a single string, the same
 method will be used for all blocks. The default imputation method (when no
 argument is specified) depends on the measurement level of the target column,
-as regulated by the \code{defaultMethod} argument. Columns that need
-not be imputed have the empty method \code{""}. See details.}
+as regulated by the \code{defaultMethod} argument. The empty method
+\code{""} skips the imputation of a block. A method for a block without
+cells to impute (see \code{where}) is kept, but not called. See details.}
 
 \item{predictorMatrix}{A numeric matrix of \code{length(blocks)} rows
 and \code{ncol(data)} columns, containing 0/1 data specifying
@@ -54,7 +55,11 @@ rows and columns with all 1's, except for the diagonal.
 Note: For two-level imputation models (which have \code{"2l"} in their names)
 other codes (e.g, \code{2} or \code{-2}) are also allowed. The cluster
 variable (code \code{-2}) can be integer, numeric or factor, but not
-character. See the article "Codes in the predictor matrix".}
+character. See the article "Codes in the predictor matrix".
+A \code{POSIXct} or \code{POSIXlt} predictor enters the imputation model
+as its number of seconds, centered at its mean, also in a formula
+(e.g. \code{I(time^2)} is the square of the centered value). Block methods
+such as \code{jomoImpute} get the data as they are.}
 
 \item{ignore}{A logical vector of \code{nrow(data)} elements indicating
 which rows are ignored when creating the imputation model. The default
@@ -95,11 +100,16 @@ sampler. A block is a collection of variables. All variables that are
 members of the same block are imputed
 when the block is visited. A variable that is a member of multiple blocks
 is re-imputed within the same iteration.
-The default \code{visitSequence = "roman"} visits the blocks (left to right)
-in the order in which they appear in \code{blocks}.
+The default \code{visitSequence = NULL} visits all blocks (left to right)
+in the order in which they appear in \code{blocks}, and is the same as
+\code{"roman"}.
 One may also use one of the following keywords: \code{"arabic"}
-(right to left), \code{"monotone"} (ordered low to high proportion
-of missing data) and \code{"revmonotone"} (reverse of monotone).
+(right to left), \code{"monotone"} (ordered low to high number of cells
+to impute) and \code{"revmonotone"} (reverse of monotone).
+All keywords keep the blocks without cells to impute. \code{mice()} does
+not impute these blocks, but \code{\link{mice.mids}()} needs them when
+it imputes \code{newdata} with missing values in such a block. A vector
+of block names is used as given; names that are not blocks are dropped.
 \emph{Special case}: If you specify both \code{visitSequence = "monotone"} and
 \code{maxit = 1}, then the procedure will edit the \code{predictorMatrix}
 to conform to the monotone pattern. Realize that convergence in one
@@ -292,7 +302,8 @@ mechanism allows uses to write customized imputation function,
 \code{mice.impute.jomoImpute()}, imputes all variables of a block at
 once. Built-in block methods are \code{jomoImpute}, \code{panImpute},
 \code{mpmm}, and \code{smc} for substantive-model-compatible
-imputation by SMC-FCS (see \code{\link{mice.impute.smc}}). It gets the data with the missing cells of the block set to
+imputation by SMC-FCS (see \code{\link{mice.impute.smc}}). It gets
+the data with the missing cells of the block set to
 \code{NA}, together with either the block's formula (\code{formula}) or
 its row of the \code{predictorMatrix} (\code{type}), and the entries of
 \code{blots[[block]]}. It returns a list with the imputations of each
@@ -301,9 +312,9 @@ completed data instead, with the current imputations in the missing
 cells, and the response indicator \code{r = !is.na(data)}. If it also
 has arguments \code{where} or \code{ignore}, it gets these as well. A
 block method with a \code{block} argument gets the names of the
-variables in its block. A
-block method with a \code{cycleState} argument keeps a state between
-iterations: it gets \code{NULL} in the first iteration of each chain,
+variables in its block. A block method with a \code{cycleState} argument
+keeps a state between iterations:
+it gets \code{NULL} in the first iteration of each chain,
 and otherwise the state it returned in the previous iteration, as the
 attribute \code{"cycleState"} of its imputations. The state is stored
 per block and chain in the \code{mids} object, so that
@@ -316,10 +327,26 @@ iteration. If the state also holds \code{rjDrawCount}, the number of
 draws by rejection sampling, the failures are given as a percentage of
 these draws.
 
+\emph{Blocks without cells to impute:} By default, every block gets a
+method, also a block without missing data. Whether \code{mice()} calls
+the method follows from \code{where}: a block with \code{nimp(where,
+blocks) == 0} is not imputed, and its method is kept in the \code{mids}
+object. Such a method is used when \code{\link{mice.mids}()} imputes
+\code{newdata} with missing values in that block. To find the imputed
+blocks, use \code{nimp(imp$where, imp$blocks) > 0}, not
+\code{imp$method != ""}.
+
+\emph{Column types:} \code{mice()} imputes numeric, logical and factor
+columns, and \code{Date}, \code{POSIXct} and \code{difftime} columns,
+which are imputed as numbers and keep their class. \code{make.method()}
+gives the empty method to columns of other types, such as character.
+Missing values in such a column are not imputed and are written to
+\code{loggedEvents}. Convert the column to a factor or a number to impute
+it.
+
 \emph{Skipping imputation:} The user may skip imputation of a column by
-setting its entry to the empty method: \code{""}. For complete columns without
-missing data \code{mice} will automatically set the empty method. Setting t
-he empty method does not produce imputations for the column, so any missing
+setting its entry to the empty method: \code{""}. Setting the
+empty method does not produce imputations for the column, so any missing
 cells remain \code{NA}. If column A contains \code{NA}'s and is used as
 predictor in the imputation model for column B, then \code{mice} produces no
 imputations for the rows in B where A is missing. The imputed data

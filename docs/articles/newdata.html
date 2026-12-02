@@ -31,7 +31,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">mice</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.20.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.20.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -151,10 +151,10 @@ methods of the trained model, and does not choose them anew for
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">imp</span><span class="op">$</span><span class="va">method</span></span>
 <span><span class="co">#&gt;   age   bmi   hyp   chl </span></span>
-<span><span class="co">#&gt;    "" "pmm" "pmm" "pmm"</span></span>
+<span><span class="co">#&gt; "pmm" "pmm" "pmm" "pmm"</span></span>
 <span><span class="va">imp.new</span><span class="op">$</span><span class="va">method</span></span>
 <span><span class="co">#&gt;   age   bmi   hyp   chl </span></span>
-<span><span class="co">#&gt;    "" "pmm" "pmm" "pmm"</span></span></code></pre></div>
+<span><span class="co">#&gt; "pmm" "pmm" "pmm" "pmm"</span></span></code></pre></div>
 <p>This holds since mice 3.19.8. Training and deployment then use the
 same imputation model. Earlier versions chose the methods again for
 <code>newdata</code>, which could give a different model.</p>
@@ -167,8 +167,8 @@ method <code>""</code>. In the training data, <code>age</code> is
 complete:</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">imp</span><span class="op">$</span><span class="va">method</span><span class="op">[</span><span class="st">"age"</span><span class="op">]</span></span>
-<span><span class="co">#&gt; age </span></span>
-<span><span class="co">#&gt;  ""</span></span></code></pre></div>
+<span><span class="co">#&gt;   age </span></span>
+<span><span class="co">#&gt; "pmm"</span></span></code></pre></div>
 <p>The new cases may still have a missing value in such a variable.
 Below, <code>age</code> is missing for one new case:</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
@@ -178,7 +178,6 @@ Below, <code>age</code> is missing for one new case:</p>
 of the variable, here <code>pmm</code>, and says so in a message:</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">imp.new2</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/mice.mids.html">mice.mids</a></span><span class="op">(</span><span class="va">imp</span>, newdata <span class="op">=</span> <span class="va">newdata2</span>, maxit <span class="op">=</span> <span class="fl">5</span>, print <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
-<span><span class="co">#&gt; `newdata` has missing values in `age`, which had no missing values in the training data. Imputing by "pmm".</span></span>
 <span><span class="va">imp.new2</span><span class="op">$</span><span class="va">method</span></span>
 <span><span class="co">#&gt;   age   bmi   hyp   chl </span></span>
 <span><span class="co">#&gt; "pmm" "pmm" "pmm" "pmm"</span></span>
@@ -221,7 +220,7 @@ the imputation of the other variables for the same case:</p>
 <span><span class="va">imp.new0</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/mice.mids.html">mice.mids</a></span><span class="op">(</span><span class="va">imp0</span>, newdata <span class="op">=</span> <span class="va">newdata</span>, maxit <span class="op">=</span> <span class="fl">5</span>, print <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="va">imp.new0</span><span class="op">$</span><span class="va">method</span></span>
 <span><span class="co">#&gt;   age   bmi   hyp   chl </span></span>
-<span><span class="co">#&gt;    ""    "" "pmm" "pmm"</span></span>
+<span><span class="co">#&gt; "pmm"    "" "pmm" "pmm"</span></span>
 <span><span class="fu"><a href="../reference/complete.mids.html">complete</a></span><span class="op">(</span><span class="va">imp.new0</span>, <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    age  bmi hyp chl</span></span>
 <span><span class="co">#&gt; 21   1   NA   1 199</span></span>

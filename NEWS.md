@@ -1,4 +1,4 @@
-# mice 3.20.1.9000
+# mice 3.20.3
 
 ### New features
 
@@ -45,6 +45,68 @@
   (`rjFailCount`, `flexsurvFailCount`) are written to `loggedEvents`.
   Block methods without these arguments behave as before. This prepares
   for a block method that calls `smcfcs::smcfcs.cycle()`.
+
+# mice 3.20.2
+
+### Breaking changes
+
+* **Every block gets an imputation method, also a block without missing
+  data.** `make.method()` and `mice()` now give the default method for its
+  type to a block without cells to impute, e.g. `age = "pmm"` for
+  `nhanes`, and keep a method that the user specifies for such a block.
+  Before, these blocks got the empty method `""`. `mice()` does not call
+  the method of a block without cells to impute, so imputations do not
+  change. Whether a block is imputed follows from `where`, as for the rows
+  of `predictorMatrix`. The empty method `""` now means that the block
+  should not be imputed. Code that uses `method != ""` to find the imputed
+  variables should use `nimp(imp$where, imp$blocks) > 0` instead.
+  `mice()` no longer warns about a type mismatch for the method of a block
+  without cells to impute, e.g. `polr` for the complete numeric `age` in
+  `nhanes` (#602).
+
+### Minor changes
+
+* **Date and time variables.** `Date`, `POSIXct` and `difftime` variables
+  get `pmm` and are imputed as numbers, and keep their class, time zone and
+  units. Before, `mice()` stopped with an error on an incomplete `Date`
+  variable (#602).
+* **Character variables.** `make.method()` gives the empty method to a
+  variable of a type that `mice()` cannot impute, such as character. Its
+  missing values stay `NA` and are written to `loggedEvents`, with the
+  advice to convert the variable to a factor or a number. A character
+  variable that is removed as a predictor is now logged as `"character"`
+  instead of `"constant"` (#602).
+* `mice.mids(newdata = ...)` adds a block that was complete in the
+  training data and has missing values in `newdata` to the
+  `visitSequence`, also when the user specified a `visitSequence` without
+  it. Before, its missing values in `newdata` were not imputed by the
+  model. The method of such a block, also a passive one, is used (#602).
+* The keywords `visitSequence = "roman"` and `"arabic"` keep the blocks
+  without cells to impute, as `NULL`, `"monotone"` and `"revmonotone"`
+  already did. `"roman"` now gives the same `visitSequence` as the
+  default `NULL`, as `?mice` says. `mice()` does not impute these blocks,
+  so imputations do not change, but `mice.mids(newdata = ...)` needs them
+  when `newdata` has missing values in such a block. `?mice` now describes
+  the default `NULL` and what each keyword does (#818).
+
+### Bug fixes
+
+* `visitSequence` with the name of a single block, e.g.
+  `visitSequence = "bmi"`, gave the error "'arg' should be one of
+  "roman", ...". A single string is now taken as a keyword only if it is
+  not the name of a block (#818).
+* A `POSIXct` or `POSIXlt` predictor no longer makes `mice()` stop. As
+  seconds since 1970 (about 1e9), a date-time that varies by minutes or
+  hours was almost collinear with the intercept, so the predictor matrix
+  could not be inverted, even for complete date-time columns. Date-time
+  predictors now enter the imputation model centered at their mean, which
+  changes only the intercept, so imputations that worked before are the
+  same up to rounding. `Date` and `difftime` predictors are not changed.
+  The warning "Data contain POSIX date-time columns" is removed (#817).
+* `cbind()` of a `mids` object and a data frame with one column, e.g.
+  `cbind(imp, data.frame(z = 1:25))`, added the column once for every row,
+  as `z`, `z.1`, ..., `z.24`. It now adds one column `z`. A single value,
+  as in `cbind(imp, 7)`, is still recycled (#816).
 
 # mice 3.20.1
 

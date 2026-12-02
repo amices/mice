@@ -23,7 +23,7 @@ as.mids() and filter()."><meta property="og:image" content="https://amices.org/m
 
     <a class="navbar-brand me-2" href="../index.html">mice</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.20.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.20.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -173,8 +173,9 @@ length <code>length(blocks)</code>, specifying the imputation method to be
 used for each column in data. If specified as a single string, the same
 method will be used for all blocks. The default imputation method (when no
 argument is specified) depends on the measurement level of the target column,
-as regulated by the <code>defaultMethod</code> argument. Columns that need
-not be imputed have the empty method <code>""</code>. See details.</p></dd>
+as regulated by the <code>defaultMethod</code> argument. The empty method
+<code>""</code> skips the imputation of a block. A method for a block without
+cells to impute (see <code>where</code>) is kept, but not called. See details.</p></dd>
 
 
 <dt id="arg-predictormatrix">predictorMatrix<a class="anchor" aria-label="anchor" href="#arg-predictormatrix"></a></dt>
@@ -189,7 +190,11 @@ rows and columns with all 1's, except for the diagonal.
 Note: For two-level imputation models (which have <code>"2l"</code> in their names)
 other codes (e.g, <code>2</code> or <code>-2</code>) are also allowed. The cluster
 variable (code <code>-2</code>) can be integer, numeric or factor, but not
-character. See the article "Codes in the predictor matrix".</p></dd>
+character. See the article "Codes in the predictor matrix".
+A <code>POSIXct</code> or <code>POSIXlt</code> predictor enters the imputation model
+as its number of seconds, centered at its mean, also in a formula
+(e.g. <code>I(time^2)</code> is the square of the centered value). Block methods
+such as <code>jomoImpute</code> get the data as they are.</p></dd>
 
 
 <dt id="arg-visitsequence">visitSequence<a class="anchor" aria-label="anchor" href="#arg-visitsequence"></a></dt>
@@ -199,11 +204,16 @@ sampler. A block is a collection of variables. All variables that are
 members of the same block are imputed
 when the block is visited. A variable that is a member of multiple blocks
 is re-imputed within the same iteration.
-The default <code>visitSequence = "roman"</code> visits the blocks (left to right)
-in the order in which they appear in <code>blocks</code>.
+The default <code>visitSequence = NULL</code> visits all blocks (left to right)
+in the order in which they appear in <code>blocks</code>, and is the same as
+<code>"roman"</code>.
 One may also use one of the following keywords: <code>"arabic"</code>
-(right to left), <code>"monotone"</code> (ordered low to high proportion
-of missing data) and <code>"revmonotone"</code> (reverse of monotone).
+(right to left), <code>"monotone"</code> (ordered low to high number of cells
+to impute) and <code>"revmonotone"</code> (reverse of monotone).
+All keywords keep the blocks without cells to impute. <code><a href="mice.html">mice()</a></code> does
+not impute these blocks, but <code><a href="mice.mids.html">mice.mids()</a></code> needs them when
+it imputes <code>newdata</code> with missing values in such a block. A vector
+of block names is used as given; names that are not blocks are dropped.
 <em>Special case</em>: If you specify both <code>visitSequence = "monotone"</code> and
 <code>maxit = 1</code>, then the procedure will edit the <code>predictorMatrix</code>
 to conform to the monotone pattern. Realize that convergence in one

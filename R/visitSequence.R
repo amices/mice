@@ -42,15 +42,22 @@ check.visitSequence <- function(
     visitSequence <- nimp
   }
 
-  if (length(visitSequence) == 1 && is.character(visitSequence)) {
+  # a keyword, unless it is the name of a block (#818)
+  if (
+    length(visitSequence) == 1 &&
+      is.character(visitSequence) &&
+      !visitSequence %in% names(blocks)
+  ) {
     code <- match.arg(
       visitSequence,
       choices = c("roman", "arabic", "monotone", "revmonotone")
     )
+    # all keywords keep blocks without cells to impute: the sampler skips
+    # them, but mice.mids(newdata = ...) may need them (#818)
     visitSequence <- switch(
       code,
-      roman = names(blocks)[nimp > 0],
-      arabic = rev(names(blocks)[nimp > 0]),
+      roman = names(blocks),
+      arabic = rev(names(blocks)),
       monotone = names(blocks)[order(nimp)],
       revmonotone = rev(names(blocks)[order(nimp)])
     )
@@ -62,9 +69,5 @@ check.visitSequence <- function(
   }
 
   # check against names(blocks)
-  visitSequence <- visitSequence[is.element(visitSequence, names(blocks))]
-
-  # remove any blocks without missing data
-  visitSequence <- names((nimp > 0L)[visitSequence])
-  visitSequence
+  visitSequence[is.element(visitSequence, names(blocks))]
 }

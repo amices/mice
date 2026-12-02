@@ -30,6 +30,7 @@ sampler <- function(
   to <- fromto[2]
   maxit <- to - from + 1
   r <- !is.na(data)
+  nimp <- nimp(where, blocks)
 
   # state of block methods with a cycleState argument, one per block and
   # chain, continued from cycle.states if given (e.g. by mice.mids)
@@ -84,7 +85,7 @@ sampler <- function(
 
           # univariate/multivariate logic
           theMethod <- method[h]
-          empt <- theMethod == ""
+          empt <- theMethod == "" || nimp[[h]] == 0L
           univ <- !empt &&
             !is.passive(theMethod) &&
             !handles.format(paste0("mice.impute.", theMethod))
@@ -247,8 +248,12 @@ sampler <- function(
         for (h in visitSequence) {
           for (j in blocks[[h]]) {
             if (!is.factor(data[, j]) && !is.character(data[, j])) {
-              chainVar[j, k2, ] <- apply(imp[[j]], 2L, var, na.rm = TRUE)
-              chainMean[j, k2, ] <- colMeans(as.matrix(imp[[j]]), na.rm = TRUE)
+              ij <- imp[[j]]
+              if (is.time(data[, j])) {
+                ij[] <- lapply(ij, as.numeric)
+              }
+              chainVar[j, k2, ] <- apply(ij, 2L, var, na.rm = TRUE)
+              chainMean[j, k2, ] <- colMeans(as.matrix(ij), na.rm = TRUE)
             }
             if (is.factor(data[, j])) {
               for (mm in seq_len(m)) {
@@ -487,8 +492,16 @@ sampler.univ <- function(
   imputes <- data[wy, j]
   imputes[!cc] <- NA
 
+  ytime <- if (is.time(y)) y else NULL
+  if (!is.null(ytime)) {
+    y <- as.numeric(y)
+  }
   args <- c(list(y = y, ry = ry, x = x, wy = wy, type = type), user, list(...))
-  imputes[cc] <- do.call(f, args = args)
+  out <- do.call(f, args = args)
+  if (!is.null(ytime)) {
+    out <- restore.time(out, ytime)
+  }
+  imputes[cc] <- out
   imputes
 }
 

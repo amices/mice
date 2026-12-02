@@ -92,8 +92,9 @@ length \code{length(blocks)}, specifying the imputation method to be
 used for each column in data. If specified as a single string, the same
 method will be used for all blocks. The default imputation method (when no
 argument is specified) depends on the measurement level of the target column,
-as regulated by the \code{defaultMethod} argument. Columns that need
-not be imputed have the empty method \code{""}. See details.}
+as regulated by the \code{defaultMethod} argument. The empty method
+\code{""} skips the imputation of a block. A method for a block without
+cells to impute (see \code{where}) is kept, but not called. See details.}
 
 \item{predictorMatrix}{A numeric matrix of \code{length(blocks)} rows
 and \code{ncol(data)} columns, containing 0/1 data specifying
@@ -106,7 +107,11 @@ rows and columns with all 1's, except for the diagonal.
 Note: For two-level imputation models (which have \code{"2l"} in their names)
 other codes (e.g, \code{2} or \code{-2}) are also allowed. The cluster
 variable (code \code{-2}) can be integer, numeric or factor, but not
-character. See the article "Codes in the predictor matrix".}
+character. See the article "Codes in the predictor matrix".
+A \code{POSIXct} or \code{POSIXlt} predictor enters the imputation model
+as its number of seconds, centered at its mean, also in a formula
+(e.g. \code{I(time^2)} is the square of the centered value). Block methods
+such as \code{jomoImpute} get the data as they are.}
 
 \item{visitSequence}{A vector of block names of arbitrary length, specifying the
 sequence of blocks that are imputed during one iteration of the Gibbs
@@ -114,11 +119,16 @@ sampler. A block is a collection of variables. All variables that are
 members of the same block are imputed
 when the block is visited. A variable that is a member of multiple blocks
 is re-imputed within the same iteration.
-The default \code{visitSequence = "roman"} visits the blocks (left to right)
-in the order in which they appear in \code{blocks}.
+The default \code{visitSequence = NULL} visits all blocks (left to right)
+in the order in which they appear in \code{blocks}, and is the same as
+\code{"roman"}.
 One may also use one of the following keywords: \code{"arabic"}
-(right to left), \code{"monotone"} (ordered low to high proportion
-of missing data) and \code{"revmonotone"} (reverse of monotone).
+(right to left), \code{"monotone"} (ordered low to high number of cells
+to impute) and \code{"revmonotone"} (reverse of monotone).
+All keywords keep the blocks without cells to impute. \code{mice()} does
+not impute these blocks, but \code{\link{mice.mids}()} needs them when
+it imputes \code{newdata} with missing values in such a block. A vector
+of block names is used as given; names that are not blocks are dropped.
 \emph{Special case}: If you specify both \code{visitSequence = "monotone"} and
 \code{maxit = 1}, then the procedure will edit the \code{predictorMatrix}
 to conform to the monotone pattern. Realize that convergence in one

@@ -9,7 +9,9 @@ cbind.mids <- function(x, y = NULL, ...) {
     return(x)
   }
   n <- nrow(x$data)
-  if (length(y) == 1L) {
+  # recycle a single value, but not a data frame or list with one column,
+  # whose length is also 1 (#816)
+  if (is.atomic(y) && is.null(dim(y)) && length(y) == 1L) {
     y <- rep(y, n)
   }
   if (length(y) == 0L && length(dots) > 0L) {
