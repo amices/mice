@@ -1,7 +1,3 @@
-# mice 3.20.dev
-
-### Minor changes
-
 * `with()` now accepts a formula stored in a variable, as in
   `f <- bmi ~ age; with(imp, lm(f))`. Before, `lm()` looked up the
   variables of `f` in the environment where `f` was created, not in the
@@ -241,6 +237,9 @@
 * `remove.lindep()` now writes every predictor that it removes to
   `loggedEvents`. Before, removals were silent when at most one predictor
   was left, e.g. when a predictor was a copy of the outcome (#306).
+* `remove.lindep()` drops the predictors when only one usable outcome
+  observation remains, allowing the sampler to use an intercept-only fit
+  (#803).
 * `mice()` writes to `loggedEvents` each variable that it imputes from a
   row in `predictorMatrix` without any predictor, i.e. by an
   intercept-only model (#602).
@@ -287,6 +286,8 @@
   @dajiaohuang
 * Fixes a bug in `mcar()` (#762, #763).
 * Fixes `ampute(run = FALSE)` (#732).
+* `ampute()` keeps per-pattern `type` and `odds` aligned when it removes
+  patterns containing only ones (#807).
 * Fixes `2l.lmer` and `2l.bin` when `mice()` gets extra arguments for
   other methods, such as a global `ridge`. These reached `lme4::lmer()` and
   `lme4::glmer()`, which stopped, so the imputations stayed at their
