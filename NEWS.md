@@ -1,9 +1,9 @@
-* `with()` now accepts a formula stored in a variable, as in
-  `f <- bmi ~ age; with(imp, lm(f))`. Before, `lm()` looked up the
-  variables of `f` in the environment where `f` was created, not in the
-  completed data, and failed or silently used other data. As for a
-  formula with a dot (#265), `with()` adds `data = .mice.data` when the
-  top-level call has such a formula and no `data` argument.
+* Fixes `mice.mids()` mixing up the rows of `chainMean` and `chainVar`
+  when the blocks list the variables in another order than the data, as
+  in `blocks = list(a = c("bmi", "chl"), "hyp")` for `nhanes`. Rows then
+  showed the chain of another variable or `NA`, and `plot()` of the
+  continued object could fail. The rows now hold all columns of the data
+  in data order, as after `mice()`. The imputations were not affected.
 
 # mice 3.20.0
 
