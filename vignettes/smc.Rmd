@@ -169,14 +169,15 @@ imputations they would vary noticeably from run to run.
 The methods for the covariates were set by default: `"norm"` for `lpr`,
 `ses` and `iqv`, and `"logreg"` for `sex`, which is coded 0/1. The missing
 outcome `lpo` is drawn from the substantive model itself. We fit the
-substantive model to each imputed data set and pool. For comparison, we
+substantive model to each imputed data set and pool. The formula `f1` can
+be reused: `with()` looks up its variables in each completed data set. For comparison, we
 also fit the model to the complete cases, and to imputations by standard
 `mice()` with its defaults, predictive mean matching with main effects only.
 
 ```{r}
-fit1 <- with(imp1, lm(lpo ~ lpr + ses + lpr:ses + sex + iqv))
+fit1 <- with(imp1, lm(f1))
 imp1.fcs <- mice(dat1, m = 50, maxit = 10, seed = 1, print = FALSE)
-fit1.fcs <- with(imp1.fcs, lm(lpo ~ lpr + ses + lpr:ses + sex + iqv))
+fit1.fcs <- with(imp1.fcs, lm(f1))
 fit1.cc <- lm(f1, data = dat1)
 compare(CC = fit1.cc, FCS = fit1.fcs, SMC = fit1)
 ```
@@ -216,11 +217,9 @@ imp2 <- mice(dat2,
   blots = list(smc = list(smtype = "logistic")),
   m = 10, maxit = 10, seed = 1, print = FALSE
 )
-fit2 <- with(imp2, glm(rep ~ lpr + ses + lpr:ses + sex + iqv,
-                       family = binomial))
+fit2 <- with(imp2, glm(f2, family = binomial))
 imp2.fcs <- mice(dat2, m = 10, maxit = 10, seed = 1, print = FALSE)
-fit2.fcs <- with(imp2.fcs, glm(rep ~ lpr + ses + lpr:ses + sex + iqv,
-                               family = binomial))
+fit2.fcs <- with(imp2.fcs, glm(f2, family = binomial))
 fit2.cc <- glm(f2, family = binomial, data = dat2)
 compare(CC = fit2.cc, FCS = fit2.fcs, SMC = fit2)
 ```
@@ -282,8 +281,7 @@ imp3 <- mice(dat3,
                           auxiliary = c("trig", "platelet"))),
   m = 10, maxit = 10, seed = 1, print = FALSE
 )
-fit3 <- with(imp3, coxph(Surv(time, death) ~ age + edema + lbili +
-                           albumin + lcopper + lchol))
+fit3 <- with(imp3, coxph(f3))
 fit3.cc <- coxph(f3, data = dat3)
 compare(CC = fit3.cc, SMC = fit3, digits = 3)
 ```
@@ -381,12 +379,12 @@ imp5 <- mice(dat5,
   blots = list(smc = list(smtype = "coxph")),
   m = 10, maxit = 10, seed = 1, print = FALSE
 )
-fit5 <- with(imp5, coxph(Surv(time, death) ~ age + edema + lbili +
-                           albumin + lcopper + lchol))
+fit5 <- with(imp5, coxph(f3))
 compare(Auxiliary = fit3, "In model" = fit5, digits = 3)
 ```
 
-The analysis model is the same as before. The two routes differ by less
+The analysis model is `f3`, as before, without `ltrig` and `platelet`.
+The two routes differ by less
 than half a standard error for every coefficient, so in these data the
 assumption made by the auxiliary route matters little.
 
@@ -417,10 +415,10 @@ imp4 <- mice(dat4,
 The analysis fits a cause-specific Cox model for each cause.
 
 ```{r}
-fit4.death <- with(imp4, coxph(Surv(time, status == 2) ~ age + edema +
-                                 lbili + albumin + lcopper + lchol))
-fit4.tx <- with(imp4, coxph(Surv(time, status == 1) ~ age + edema +
-                              lbili + albumin + lcopper + lchol))
+f4.death <- update(f4, Surv(time, status == 2) ~ .)
+f4.tx <- update(f4, Surv(time, status == 1) ~ .)
+fit4.death <- with(imp4, coxph(f4.death))
+fit4.tx <- with(imp4, coxph(f4.tx))
 compare(death = fit4.death, transplant = fit4.tx, digits = 3)
 ```
 
@@ -434,13 +432,11 @@ hazard of transplantation, which fits that younger patients were more
 often selected for a transplant.
 
 The cause-specific cumulative hazards of the two patients follow from the
-same helper, with one formula per cause.
+same helper, with the formula of each cause.
 
 ```{r, fig.height=4.5}
-H4.death <- cumhaz(imp4, Surv(time, status == 2) ~ age + edema + lbili +
-                     albumin + lcopper + lchol, profiles, times)
-H4.tx <- cumhaz(imp4, Surv(time, status == 1) ~ age + edema + lbili +
-                  albumin + lcopper + lchol, profiles, times)
+H4.death <- cumhaz(imp4, f4.death, profiles, times)
+H4.tx <- cumhaz(imp4, f4.tx, profiles, times)
 ylim <- range(0, H4.death, H4.tx)
 oldpar <- par(mfrow = c(1, 2))
 matplot(times / 365.25, H4.death, type = "s", lty = 1:2, col = 1,
