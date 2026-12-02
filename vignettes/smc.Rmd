@@ -492,22 +492,27 @@ imp3.more$iteration
 ### Rejection sampling
 
 Covariates with method `"norm"` or `"poisson"` are imputed by rejection
-sampling: SMC-FCS draws candidate values from the covariate model until one
-is accepted by the substantive model, up to `rjlimit` (default 1000)
-attempts per case. Categorical covariates are drawn directly and need no
-rejection step. If the limit is reached, the case keeps a candidate that
-was not accepted, so its imputation is not exactly from the intended
-distribution. The number of such failures is written to `loggedEvents`,
-one row per chain, with its percentage of the draws by rejection sampling:
+sampling, in two stages. SMC-FCS first draws one candidate from the
+covariate model for each case that needs an imputation, and accepts or
+rejects it according to the substantive model. It repeats this for the
+cases without an accepted candidate, up to 25 times. For each case that is
+still left, it then draws `rjlimit` (default 1000) candidates at once. If
+none of these is accepted either, the case keeps its last rejected
+candidate, so its imputation is not exactly from the intended
+distribution. Categorical covariates are drawn directly and need no
+rejection step. The number of such failures is written to `loggedEvents`,
+one row per chain, with its percentage of the cases imputed by rejection
+sampling:
 
 ```{r}
 head(imp1$loggedEvents)
 ```
 
-There is one draw per missing value of `lpr`, `ses` and `iqv` per
-iteration, 4740 per chain, so a few failures are a few hundredths of a
-percent. This has little effect on the results. If more than 1% of the
-draws fail, the message adds the advice to increase `rjlimit`. Raise it in
+Each iteration imputes every missing value of `lpr`, `ses` and `iqv`
+once, 474 cases, so a chain of 10 iterations has 4740. A few failures are
+thus a few hundredths of a percent, which has little effect on the
+results. If more than 1% of the cases fail, the message adds the advice to
+increase `rjlimit`. Raise it in
 `blots`, e.g. `blots = list(smc = list(smtype = "lm", rjlimit = 5000))`.
 
 ## Limitations and alternatives

@@ -77,8 +77,14 @@ names, in the format of \pkg{smcfcs}: a 1 in row \code{i} and column
 \pkg{smcfcs} (see Details), while \code{predictorMatrix} replaces them.
 Giving both is an error.}
 
-\item{rjlimit}{The maximum number of rejection sampling attempts, see
-\code{smcfcs::smcfcs()}.}
+\item{rjlimit}{The number of candidates in the second stage of
+rejection sampling. For a covariate with method \code{"norm"} or
+\code{"poisson"}, \pkg{smcfcs} first draws one candidate per case
+that needs an imputation, and repeats this for the cases without an
+accepted candidate, up to 25 times. For each case that is still left,
+it then draws \code{rjlimit} candidates at once. If none of these is
+accepted, the case counts as a failure and keeps its last rejected
+candidate. The default is 1000. See also \code{smcfcs::smcfcs()}.}
 
 \item{noisy}{Logical. If \code{TRUE}, \pkg{smcfcs} prints the fitted
 models.}
@@ -167,8 +173,9 @@ failures is written to the \code{loggedEvents}, one row per chain, e.g.
 \code{"3 rejection sampling failures (0.063\%)"}. The count covers all
 variables of the block and all iterations of the call to \code{mice()}
 or \code{mice.mids()}. The percentage is relative to the number of
-draws by rejection sampling, one per missing value of a \code{"norm"} or
-\code{"poisson"} covariate per iteration. If it is more than 1\\%, the
+cases imputed by rejection sampling: each missing value of a
+\code{"norm"} or \code{"poisson"} covariate, once per iteration (see
+\code{rjlimit}). If it is more than 1\\%, the
 message adds \code{"; increase rjlimit"}.
 
 \emph{Limitations.} The method does not support \code{where} differing
