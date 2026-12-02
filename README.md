@@ -11,7 +11,7 @@ downloads](https://cranlogs.r-pkg.org/badges/grand-total/mice)](https://cran.r-p
 [![Codecov test
 coverage](https://codecov.io/gh/amices/mice/graph/badge.svg)](https://app.codecov.io/gh/amices/mice)
 [![GitHub
-version](https://img.shields.io/badge/github%20version-3.20.1-orange.svg)](https://amices.org/mice/)
+version](https://img.shields.io/badge/github%20version-3.20.2-orange.svg)](https://amices.org/mice/)
 <!-- badges: end -->
 
 ## [Multivariate Imputation by Chained Equations](https://amices.org/mice/)
