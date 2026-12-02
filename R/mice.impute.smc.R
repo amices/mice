@@ -38,7 +38,8 @@
 #' \code{c(x1sq = "x1^2")}.
 #' @param auxiliary A character vector with the names of auxiliary
 #' variables: variables outside the substantive model that are used as
-#' predictors of the incomplete covariates in the block. They must not be
+#' predictors of the incomplete covariates in the block. Adding them to
+#' the substantive model instead is usually advisable (see Details). They must not be
 #' in the block. If incomplete, they are imputed by \code{mice} in blocks
 #' of their own, with any method that \code{mice} supports, e.g.
 #' \code{"pmm"}, unlike the covariates in the block, which take an
@@ -102,7 +103,12 @@
 #' imputations; only the covariates in the block are restricted to the
 #' methods of \pkg{smcfcs}. Note that an auxiliary variable
 #' that is not in the substantive model is assumed to be conditionally
-#' independent of the outcome, given the covariates.
+#' independent of the outcome, given the covariates. This assumption can
+#' be avoided, and that is usually advisable: add the variable to the
+#' formula of the block, and leave it out of the model that is fitted to
+#' the imputed data, e.g. \code{formulas = list(smc = y ~ z + x + I(x^2) + v)}
+#' and \code{with(imp, lm(y ~ z + x + I(x^2)))}. An incomplete variable
+#' added in this way must be in the block, with an \pkg{smcfcs} method.
 #'
 #' \emph{Outcome.} For \code{"lm"}, \code{"logistic"}, \code{"brlogistic"}
 #' and \code{"poisson"}, a missing outcome is imputed from the substantive
@@ -164,6 +170,17 @@
 #'   )
 #'   fit <- with(imp, lm(y ~ z + x + I(x^2)))
 #'   summary(pool(fit))
+#'
+#'   # usually advisable: v in the substantive model of the imputations,
+#'   # but not in the analysis model
+#'   imp2 <- mice(dat,
+#'     blocks = blocks, method = meth,
+#'     formulas = list(smc = y ~ z + x + I(x^2) + v),
+#'     blots = list(smc = list(smtype = "lm")),
+#'     m = 5, maxit = 5, seed = 1, print = FALSE
+#'   )
+#'   fit2 <- with(imp2, lm(y ~ z + x + I(x^2)))
+#'   summary(pool(fit2))
 #' }
 #' @export
 mice.impute.smc <- function(

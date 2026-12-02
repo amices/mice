@@ -94,10 +94,14 @@ model.
 The imputation model of a covariate uses columns of the data as predictors,
 not terms of the formula, and they enter linearly. By default these are the
 other incomplete covariates in the block and the fully observed variables
-that appear in the formula as a term on their own. Other variables enter
-only when listed in `blots` as `auxiliary`. An incomplete auxiliary variable
-is imputed in its own block, by any `mice` method. See `?mice.impute.smc`
-for details.
+that appear in the formula as a term on their own. A variable outside the
+analysis model can help the imputations in two ways. It can be added to the
+formula of the block, and left out of the model fitted to the imputed data.
+Or it can be listed in `blots` as `auxiliary`, which assumes that it is
+unrelated to the outcome given the covariates; an incomplete auxiliary
+variable is imputed in its own block, by any `mice` method. The first route
+is usually advisable. The Cox example below shows both. See
+`?mice.impute.smc` for details.
 
 To compare estimates side by side, we use a small helper that extracts the
 estimates and standard errors from a complete-data fit or from the pooled
@@ -348,6 +352,43 @@ $\exp(-H(t))$: after ten years, about
 and `r round(100 * exp(-H3[times == 3650, 2]))`% for the patient with high
 copper. The curves are point estimates. Their uncertainty, which grows
 towards the end of follow-up where few patients remain, is not shown.
+
+### Auxiliary variables in the substantive model
+
+Treating `trig` and `platelet` as auxiliary variables assumes that they are
+unrelated to survival given the covariates of the substantive model. This
+assumption can be avoided. Put the variables in the substantive model that
+is used for imputation, and leave them out of the model that is fitted to
+the imputed data. The imputation model is then richer than the analysis
+model, and is compatible with a hazard that depends on `trig` and
+`platelet`. This is usually the advisable route.
+
+The variables are now incomplete covariates of the substantive model, so
+they move into the block and are imputed by an smcfcs method rather than
+by predictive mean matching. Triglycerides are skewed, so we impute them on
+the log scale, as copper and cholesterol.
+
+```{r}
+dat5 <- dat3
+dat5$ltrig <- log(dat5$trig)
+dat5$trig <- NULL
+blocks5 <- make.blocks(list(smc = c("lcopper", "lchol", "ltrig", "platelet")))
+f5 <- Surv(time, death) ~ age + edema + lbili + albumin + lcopper + lchol +
+  ltrig + platelet
+imp5 <- mice(dat5,
+  blocks = blocks5, method = c(smc = "smc"),
+  formulas = list(smc = f5),
+  blots = list(smc = list(smtype = "coxph")),
+  m = 10, maxit = 10, seed = 1, print = FALSE
+)
+fit5 <- with(imp5, coxph(Surv(time, death) ~ age + edema + lbili +
+                           albumin + lcopper + lchol))
+compare(Auxiliary = fit3, "In model" = fit5, digits = 3)
+```
+
+The analysis model is the same as before. The two routes differ by less
+than half a standard error for every coefficient, so in these data the
+assumption made by the auxiliary route matters little.
 
 ## Competing risks
 
