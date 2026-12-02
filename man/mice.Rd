@@ -95,11 +95,16 @@ sampler. A block is a collection of variables. All variables that are
 members of the same block are imputed
 when the block is visited. A variable that is a member of multiple blocks
 is re-imputed within the same iteration.
-The default \code{visitSequence = "roman"} visits the blocks (left to right)
-in the order in which they appear in \code{blocks}.
+The default \code{visitSequence = NULL} visits all blocks (left to right)
+in the order in which they appear in \code{blocks}, and is the same as
+\code{"roman"}.
 One may also use one of the following keywords: \code{"arabic"}
-(right to left), \code{"monotone"} (ordered low to high proportion
-of missing data) and \code{"revmonotone"} (reverse of monotone).
+(right to left), \code{"monotone"} (ordered low to high number of cells
+to impute) and \code{"revmonotone"} (reverse of monotone).
+All keywords keep the blocks without cells to impute. \code{mice()} does
+not impute these blocks, but \code{\link{mice.mids}()} needs them when
+it imputes \code{newdata} with missing values in such a block. A vector
+of block names is used as given; names that are not blocks are dropped.
 \emph{Special case}: If you specify both \code{visitSequence = "monotone"} and
 \code{maxit = 1}, then the procedure will edit the \code{predictorMatrix}
 to conform to the monotone pattern. Realize that convergence in one

@@ -1,3 +1,22 @@
+# mice 3.20.1.9000
+
+### Minor changes
+
+* The keywords `visitSequence = "roman"` and `"arabic"` keep the blocks
+  without cells to impute, as `NULL`, `"monotone"` and `"revmonotone"`
+  already did. `"roman"` now gives the same `visitSequence` as the
+  default `NULL`, as `?mice` says. `mice()` does not impute these blocks,
+  so imputations do not change, but `mice.mids(newdata = ...)` needs them
+  when `newdata` has missing values in such a block. `?mice` now describes
+  the default `NULL` and what each keyword does (#818).
+
+### Bug fixes
+
+* `visitSequence` with the name of a single block, e.g.
+  `visitSequence = "bmi"`, gave the error "'arg' should be one of
+  "roman", ...". A single string is now taken as a keyword only if it is
+  not the name of a block (#818).
+
 # mice 3.20.1
 
 ### Minor changes
