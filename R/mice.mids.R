@@ -291,11 +291,15 @@ mice.mids <- function(
   return(midsobj)
 }
 
-# Blocks without missing values in the training data get method "" in
-# mice(). If newdata has missing values in such a block, assign the
-# default method for its type, so that these values are imputed by the
-# trained model instead of remaining NA. A method "" for a block with
-# missing training data was chosen by the user and is kept.
+# Prepares the blocks that have no cells to impute in the training data,
+# but missing values in newdata. Such a block may be missing from a
+# visitSequence set by the user (e.g. "roman"), so it is added; otherwise
+# its missing values in newdata keep their starting values. Its method,
+# also a passive one, is kept. A block with method "" gets the default
+# method for its type, if mice can impute that type: objects from mice
+# 3.20.1 and earlier have method "" for all blocks without cells to
+# impute. A method "" for a block with missing training data was chosen
+# by the user and is kept.
 fill.method.newdata <- function(obj, newdata) {
   blocks <- obj$blocks
   method <- obj$method[names(blocks)]
@@ -307,31 +311,30 @@ fill.method.newdata <- function(obj, newdata) {
     dimnames = list(NULL, colnames(obj$data))
   )
   wnew[, vars] <- is.na(newdata[, vars, drop = FALSE])
-  fill <- method == "" &
-    nimp(obj$where, blocks) == 0L &
-    nimp(wnew, blocks) > 0L
-  if (!any(fill)) {
+  new <- nimp(obj$where, blocks) == 0L & nimp(wnew, blocks) > 0L
+  if (!any(new)) {
     return(obj)
   }
-  fill <- names(blocks)[fill]
-  wall <- matrix(
-    TRUE,
-    nrow = nrow(obj$data),
-    ncol = ncol(obj$data),
-    dimnames = list(NULL, colnames(obj$data))
-  )
-  obj$method[fill] <- make.method(
-    data = obj$data,
-    where = wall,
-    blocks = blocks[fill]
-  )
-  obj$visitSequence <- c(obj$visitSequence, setdiff(fill, obj$visitSequence))
-  message(
-    "`newdata` has missing values in ",
-    paste0("`", fill, "`", collapse = ", "),
-    ", which had no missing values in the training data. Imputing by ",
-    paste0("\"", obj$method[fill], "\"", collapse = ", "),
-    "."
-  )
+
+  # give a block with method "" the default method for its type
+  fill <- names(blocks)[new & method == ""]
+  if (length(fill)) {
+    obj$method[fill] <- make.method(data = obj$data, blocks = blocks[fill])
+    fill <- fill[obj$method[fill] != ""]
+  }
+
+  # visit all blocks that impute newdata, except those still without method
+  visit <- names(blocks)[new & obj$method[names(blocks)] != ""]
+  obj$visitSequence <- c(obj$visitSequence, setdiff(visit, obj$visitSequence))
+
+  if (length(fill)) {
+    message(
+      "`newdata` has missing values in ",
+      paste0("`", fill, "`", collapse = ", "),
+      ", which had no missing values in the training data. Imputing by ",
+      paste0("\"", obj$method[fill], "\"", collapse = ", "),
+      "."
+    )
+  }
   obj
 }
