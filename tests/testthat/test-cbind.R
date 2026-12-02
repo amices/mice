@@ -140,6 +140,25 @@ test_that("CBIND-011: cbind does not throw a warning (#114)", {
   expect_silent(cbind(ordered(c(1, 2))))
 })
 
+test_that("CBIND-012: appends a data frame with one column (#816)", {
+  x <- cbind(imp1, data.frame(z = 1:25))
+  expect_identical(colnames(x$data), c(colnames(imp1$data), "z"))
+  expect_identical(complete(x)$z, 1:25)
+  x <- cbind(imp1, data.frame(z = c(1:24, NA)))
+  expect_identical(colnames(x$data), c(colnames(imp1$data), "z"))
+  expect_true(is.na(complete(x)$z[25]))
+  x <- cbind(imp1, list(z = 1:25))
+  expect_identical(colnames(x$data), c(colnames(imp1$data), "z"))
+  # a single value is still recycled
+  x <- cbind(imp1, 7)
+  expect_identical(ncol(x$data), ncol(imp1$data) + 1L)
+  expect_true(all(x$data[, ncol(x$data)] == 7))
+  expect_error(
+    cbind(imp1, data.frame(z = 1:2)),
+    "arguments imply differing number of rows"
+  )
+})
+
 # # cbind data.frame (rename to age.1)
 # imp1 <- mice(nhanes, blocks = list(c("bmi", "chl"), "hyp"), print = FALSE, maxit = 1, m = 1)
 # agevar <- nhanes$age

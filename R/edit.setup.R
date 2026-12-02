@@ -47,7 +47,10 @@ mice.edit.setup <- function(
       if (constant && any(pred[, j] != 0) && remove.constant) {
         out <- varnames[j]
         pred[, j] <- 0
-        updateLog(out = out, meth = "constant")
+        updateLog(
+          out = out,
+          meth = if (is.character(d.j)) "character" else "constant"
+        )
         didlog <- TRUE
       }
       if (constant && meth[j] != "" && remove.constant) {
@@ -115,6 +118,23 @@ mice.edit.setup <- function(
   setup$post <- post
   setup$method <- meth
   setup
+}
+
+# Returns the columns with cells to impute, an empty method and a type
+# that mice cannot impute, e.g. character
+no.imputable.type <- function(data, method, where, blocks) {
+  out <- character(0)
+  for (h in names(blocks)) {
+    if (!identical(unname(method[h]), "")) {
+      next
+    }
+    for (j in blocks[[h]]) {
+      if (any(where[, j]) && !is.imputable.type(data[[j]])) {
+        out <- c(out, j)
+      }
+    }
+  }
+  out
 }
 
 # Returns the names of the blocks that are imputed from a predictor row
