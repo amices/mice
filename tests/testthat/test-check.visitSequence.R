@@ -43,3 +43,30 @@ test_that("CHECK-VISITSEQUENCE-003: method and formulas can have different order
     )
   )
 })
+
+test_that("CHECK-VISITSEQUENCE-004: all keywords keep complete blocks (#818)", {
+  vs <- function(v) mice(data, maxit = 0, visitSequence = v)$visitSequence
+  expect_identical(vs(NULL), c("age", "bmi", "hyp", "chl"))
+  expect_identical(vs("roman"), vs(NULL))
+  expect_identical(vs("arabic"), c("chl", "hyp", "bmi", "age"))
+  expect_identical(vs("monotone"), c("age", "hyp", "bmi", "chl"))
+  expect_identical(vs("revmonotone"), c("chl", "bmi", "hyp", "age"))
+  expect_identical(vs("mono"), vs("monotone"))
+})
+
+test_that("CHECK-VISITSEQUENCE-005: a single block name is not a keyword (#818)", {
+  expect_identical(
+    mice(data, maxit = 0, visitSequence = "bmi")$visitSequence,
+    "bmi"
+  )
+  expect_error(
+    mice(data, maxit = 0, visitSequence = "nonsense"),
+    "should be one of"
+  )
+})
+
+test_that("CHECK-VISITSEQUENCE-006: \"roman\" gives the same imputations as NULL", {
+  imp1 <- mice(data, m = 2, maxit = 2, seed = 1, print = FALSE)
+  imp2 <- mice(data, m = 2, maxit = 2, seed = 1, print = FALSE, visitSequence = "roman")
+  expect_identical(imp1$imp, imp2$imp)
+})

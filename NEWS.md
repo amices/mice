@@ -1,20 +1,5 @@
 # mice 3.20.1.9000
 
-### Bug fixes
-
-* A `POSIXct` or `POSIXlt` predictor no longer makes `mice()` stop. As
-  seconds since 1970 (about 1e9), a date-time that varies by minutes or
-  hours was almost collinear with the intercept, so the predictor matrix
-  could not be inverted, even for complete date-time columns. Date-time
-  predictors now enter the imputation model centered at their mean, which
-  changes only the intercept, so imputations that worked before are the
-  same up to rounding. `Date` and `difftime` predictors are not changed. The warning
-  "Data contain POSIX date-time columns" is removed (#817).
-* `cbind()` of a `mids` object and a data frame with one column, e.g.
-  `cbind(imp, data.frame(z = 1:25))`, added the column once for every row,
-  as `z`, `z.1`, ..., `z.24`. It now adds one column `z`. A single value,
-  as in `cbind(imp, 7)`, is still recycled (#816).
-  
 ### Breaking changes
 
 * **Every block gets an imputation method, also a block without missing
@@ -48,6 +33,32 @@
   `visitSequence`, also when the user specified a `visitSequence` without
   it. Before, its missing values in `newdata` were not imputed by the
   model. The method of such a block, also a passive one, is used (#602).
+* The keywords `visitSequence = "roman"` and `"arabic"` keep the blocks
+  without cells to impute, as `NULL`, `"monotone"` and `"revmonotone"`
+  already did. `"roman"` now gives the same `visitSequence` as the
+  default `NULL`, as `?mice` says. `mice()` does not impute these blocks,
+  so imputations do not change, but `mice.mids(newdata = ...)` needs them
+  when `newdata` has missing values in such a block. `?mice` now describes
+  the default `NULL` and what each keyword does (#818).
+
+### Bug fixes
+
+* `visitSequence` with the name of a single block, e.g.
+  `visitSequence = "bmi"`, gave the error "'arg' should be one of
+  "roman", ...". A single string is now taken as a keyword only if it is
+  not the name of a block (#818).
+* A `POSIXct` or `POSIXlt` predictor no longer makes `mice()` stop. As
+  seconds since 1970 (about 1e9), a date-time that varies by minutes or
+  hours was almost collinear with the intercept, so the predictor matrix
+  could not be inverted, even for complete date-time columns. Date-time
+  predictors now enter the imputation model centered at their mean, which
+  changes only the intercept, so imputations that worked before are the
+  same up to rounding. `Date` and `difftime` predictors are not changed. The warning
+  "Data contain POSIX date-time columns" is removed (#817).
+* `cbind()` of a `mids` object and a data frame with one column, e.g.
+  `cbind(imp, data.frame(z = 1:25))`, added the column once for every row,
+  as `z`, `z.1`, ..., `z.24`. It now adds one column `z`. A single value,
+  as in `cbind(imp, 7)`, is still recycled (#816).
 
 # mice 3.20.1
 

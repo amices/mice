@@ -121,7 +121,7 @@ test_that("NEWDATA-009: a filled block is added to a visitSequence without it", 
     maxit = 1,
     print = FALSE,
     seed = 1,
-    visitSequence = "roman"
+    visitSequence = c("bmi", "hyp", "chl")
   )
   expect_false("age" %in% imp0$visitSequence)
   nd <- nhanes[2, ]
