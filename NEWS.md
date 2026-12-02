@@ -1,5 +1,12 @@
 # mice 3.20.1.9000
 
+### Bug fixes
+
+* `cbind()` of a `mids` object and a data frame with one column, e.g.
+  `cbind(imp, data.frame(z = 1:25))`, added the column once for every row,
+  as `z`, `z.1`, ..., `z.24`. It now adds one column `z`. A single value,
+  as in `cbind(imp, 7)`, is still recycled (#816).
+  
 ### Breaking changes
 
 * **Every block gets an imputation method, also a block without missing
