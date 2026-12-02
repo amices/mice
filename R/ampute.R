@@ -268,7 +268,7 @@ ampute <- function(
   }
   if (length(freq) != nrow(patterns)) {
     if (length(freq) > nrow(patterns)) {
-      freq <- freq[seq_along(nrow(patterns))]
+      freq <- freq[seq_len(nrow(patterns))]
     } else {
       freq <- c(freq, rep.int(0.2, nrow(patterns) - length(freq)))
     }
@@ -423,6 +423,15 @@ ampute <- function(
   }
   if (!nrow(odds) %in% c(nrow(patterns), nrow(patterns.new))) {
     stop("The objects patterns and odds are not matching", call. = FALSE)
+  }
+  if (nrow(patterns.new) < nrow(patterns)) {
+    row.one <- check.pat[["row.one"]]
+    if (length(type) == nrow(patterns)) {
+      type <- type[-row.one]
+    }
+    if (nrow(odds) == nrow(patterns)) {
+      odds <- odds[-row.one, , drop = FALSE]
+    }
   }
   #
   # Start using arguments
