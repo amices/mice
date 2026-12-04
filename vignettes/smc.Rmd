@@ -56,12 +56,7 @@ library(mice)
 library(survival)
 ```
 
-The method needs a version of smcfcs with `smcfcs.cycle()`. Until that
-version is on CRAN, install it with
-
-```{r, eval=FALSE}
-remotes::install_github("stefvanbuuren/smcfcs@smcfcs-cycle-code")
-```
+The method needs smcfcs 2.1.0 or later, which provides `smcfcs.cycle()`.
 
 ## Setting up the block
 

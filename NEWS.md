@@ -16,8 +16,8 @@
   and `rjlimit`. Auxiliary variables are used only when listed in
   `auxiliary`. Rejection sampling failures are written to
   `loggedEvents`. The method is called `smc` because `miceadds` has its
-  own `mice.impute.smcfcs()`. Requires a version of `smcfcs` with
-  `smcfcs.cycle()`. Designed with Jonathan Bartlett.
+  own `mice.impute.smcfcs()`. Requires `smcfcs` 2.1.0 or later.
+  Designed with Jonathan Bartlett.
 
 ### Changes for block methods
 

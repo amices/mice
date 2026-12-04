@@ -297,7 +297,7 @@ check.smcfcs <- function() {
       !exists("smcfcs.cycle", envir = asNamespace("smcfcs"), inherits = FALSE)
   ) {
     stop(
-      "mice.impute.smc() needs a version of smcfcs with smcfcs.cycle()",
+      "mice.impute.smc() needs smcfcs 2.1.0 or later",
       call. = FALSE
     )
   }
