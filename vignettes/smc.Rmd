@@ -261,8 +261,10 @@ colSums(is.na(dat3))
 The log transforms are columns of their own rather than terms such as
 `log(copper)` in the formula. The method `"norm"` imputes on the scale of
 the column, and a normal draw of `copper` on its raw scale can be negative,
-which has no logarithm. The outcome is fully observed, as SMC-FCS requires
-for survival models, so the block holds `lcopper` and `lchol` only.
+which has no logarithm. The time and the event indicator have no missing
+values, as SMC-FCS requires for survival models; censored times are not
+missing values, as the Cox model accounts for them. The block therefore
+holds `lcopper` and `lchol` only.
 
 Triglycerides (`trig`) and platelets (`platelet`) are not in the substantive
 model, but may help to impute copper and cholesterol. We add them as
@@ -643,8 +645,10 @@ The method supports `where` only as `is.na(data)` within the block, and no
 `ignore`. The substantive model types `"weibull"`, `"dtsam"` and
 `"flexsurv"`, case-cohort and nested case-control designs, covariate
 measurement error and coarsened factors are available through
-`smcfcs::smcfcs()` itself. SMC-FCS also requires a fully observed outcome
-for survival models.
+`smcfcs::smcfcs()` itself. With `"flexsurv"`, smcfcs can also impute
+right-censored event times from a flexible parametric survival model. For
+survival models, the time and the event indicator must not have missing
+values.
 
 The package miceadds has a univariate method `mice.impute.smcfcs()`, which
 is a separate implementation of the same idea for a single covariate.

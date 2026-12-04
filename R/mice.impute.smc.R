@@ -121,10 +121,11 @@
 #' model. The outcome update then refits the substantive model on the rows
 #' with an observed outcome only, while the covariate updates use all rows.
 #' For \code{"coxph"} and \code{"compet"}, the time and event indicator
-#' must be complete. For \code{"compet"}, the formula
-#' \code{Surv(t, d) ~ x1 + x2} defines a Cox model with the same
-#' covariates for each cause, \code{Surv(t, d == k) ~ x1 + x2} for every
-#' value \code{k} of \code{d} other than 0 (censored).
+#' must not have missing values; censored times are allowed. For
+#' \code{"compet"}, the formula \code{Surv(t, d) ~ x1 + x2} defines a Cox
+#' model with the same covariates for each cause,
+#' \code{Surv(t, d == k) ~ x1 + x2} for every value \code{k} of \code{d}
+#' other than 0 (censored).
 #'
 #' \emph{Differences from \code{smcfcs::smcfcs()}.} \code{mice()} starts
 #' from its own initial imputations (random draws from the observed
