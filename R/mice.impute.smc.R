@@ -54,12 +54,11 @@
 #' Giving both is an error.
 #' @param rjlimit The number of candidates in the second stage of
 #' rejection sampling. For a covariate with method \code{"norm"} or
-#' \code{"poisson"}, \pkg{smcfcs} first draws one candidate per case
-#' that needs an imputation, and repeats this for the cases without an
-#' accepted candidate, up to 25 times. For each case that is still left,
-#' it then draws \code{rjlimit} candidates at once. If none of these is
-#' accepted, the case counts as a failure and keeps its last rejected
-#' candidate. The default is 1000. See also \code{smcfcs::smcfcs()}.
+#' \code{"poisson"}, \pkg{smcfcs} first tries a small number of single
+#' candidates per case. For each case without an accepted candidate, it
+#' then draws \code{rjlimit} candidates at once. If none of these is
+#' accepted, the case counts as a failure and keeps a rejected draw. The
+#' default is 1000. See also \code{smcfcs::smcfcs()}.
 #' @param noisy Logical. If \code{TRUE}, \pkg{smcfcs} prints the fitted
 #' models.
 #' @param format Only \code{"imputes"} is supported.

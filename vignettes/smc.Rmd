@@ -490,12 +490,11 @@ imp3.more$iteration
 Covariates with method `"norm"` or `"poisson"` are imputed by rejection
 sampling, in two stages. SMC-FCS first draws one candidate from the
 covariate model for each case that needs an imputation, and accepts or
-rejects it according to the substantive model. It repeats this for the
-cases without an accepted candidate, up to 25 times. For each case that is
-still left, it then draws `rjlimit` (default 1000) candidates at once. If
-none of these is accepted either, the case keeps its last rejected
-candidate, so its imputation is not exactly from the intended
-distribution. Categorical covariates are drawn directly and need no
+rejects it according to the substantive model. It repeats this a small
+number of times for the cases without an accepted candidate. For each case
+that is still left, it then draws `rjlimit` (default 1000) candidates at
+once. If none of these is accepted either, the case keeps a rejected draw,
+so its imputation is not exactly from the intended distribution. Categorical covariates are drawn directly and need no
 rejection step. The number of such failures is written to `loggedEvents`,
 one row per chain, with its percentage of the cases imputed by rejection
 sampling:
