@@ -17,7 +17,7 @@ acts on the imputations of the current variable in the current iteration."><meta
 
     <a class="navbar-brand me-2" href="../index.html">mice</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.20.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.20.2.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -34,6 +34,7 @@ acts on the imputations of the current variable in the current iteration."><meta
     <li><a class="dropdown-item" href="../articles/newdata.html">Imputing new data</a></li>
     <li><a class="dropdown-item" href="../articles/random-effects-2l-bin.html">Random effects strategies in `mice.impute.2l.bin`</a></li>
     <li><a class="dropdown-item" href="../articles/predictor-codes.html">Codes in the predictor matrix</a></li>
+    <li><a class="dropdown-item" href="../articles/smc.html">Substantive-model-compatible imputation with `mice.impute.smc()`</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -121,7 +122,7 @@ Edition.</em> Chapman &amp; Hall/CRC. Section 6.4.6.</p>
 <span class="r-in"><span>  seed <span class="op">=</span> <span class="fl">1</span>, post <span class="op">=</span> <span class="va">post</span>, print <span class="op">=</span> <span class="cn">FALSE</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/range.html" class="external-link">range</a></span><span class="op">(</span><span class="va">imp</span><span class="op">$</span><span class="va">imp</span><span class="op">$</span><span class="va">Ozone</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1]   1 115</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1]   1.0000 115.4566</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># same result as</span></span></span>
 <span class="r-in"><span><span class="va">post</span><span class="op">[</span><span class="st">"Ozone"</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="st">"imp[[j]][, i] &lt;- squeeze(imp[[j]][, i], c(1, 200))"</span></span></span>

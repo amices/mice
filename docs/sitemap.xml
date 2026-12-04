@@ -9,6 +9,7 @@
 <url><loc>https://amices.org/mice/articles/parallel.html</loc></url>
 <url><loc>https://amices.org/mice/articles/predictor-codes.html</loc></url>
 <url><loc>https://amices.org/mice/articles/random-effects-2l-bin.html</loc></url>
+<url><loc>https://amices.org/mice/articles/smc.html</loc></url>
 <url><loc>https://amices.org/mice/authors.html</loc></url>
 <url><loc>https://amices.org/mice/index.html</loc></url>
 <url><loc>https://amices.org/mice/news/index.html</loc></url>
@@ -119,6 +120,7 @@
 <url><loc>https://amices.org/mice/reference/mice.impute.rf.html</loc></url>
 <url><loc>https://amices.org/mice/reference/mice.impute.ri.html</loc></url>
 <url><loc>https://amices.org/mice/reference/mice.impute.sample.html</loc></url>
+<url><loc>https://amices.org/mice/reference/mice.impute.smc.html</loc></url>
 <url><loc>https://amices.org/mice/reference/mice.impute.svm.html</loc></url>
 <url><loc>https://amices.org/mice/reference/mice.mids.html</loc></url>
 <url><loc>https://amices.org/mice/reference/mice.theme.html</loc></url>

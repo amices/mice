@@ -404,6 +404,9 @@ in the data. There are also `mice.impute.xxx` functions outside the
 - [`mice.impute.sample()`](https://amices.org/mice/reference/mice.impute.sample.md)
   : Imputation by simple random sampling
 
+- [`mice.impute.smc()`](https://amices.org/mice/reference/mice.impute.smc.md)
+  : Substantive-model-compatible imputation of a block by SMC-FCS
+
 - [`mice.impute.svm()`](https://amices.org/mice/reference/mice.impute.svm.md)
   : Imputation by the Support Vector Machine (mice-SVM)
 
@@ -803,3 +806,5 @@ Miscellaneous functions
   \`mice.impute.2l.bin\`](https://amices.org/mice/articles/random-effects-2l-bin.md):
 - [Codes in the predictor
   matrix](https://amices.org/mice/articles/predictor-codes.md):
+- [Substantive-model-compatible imputation with
+  \`mice.impute.smc()\`](https://amices.org/mice/articles/smc.md):

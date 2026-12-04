@@ -23,7 +23,7 @@ as.mids() and filter()."><meta property="og:image" content="https://amices.org/m
 
     <a class="navbar-brand me-2" href="../index.html">mice</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.20.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.20.2.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -40,6 +40,7 @@ as.mids() and filter()."><meta property="og:image" content="https://amices.org/m
     <li><a class="dropdown-item" href="../articles/newdata.html">Imputing new data</a></li>
     <li><a class="dropdown-item" href="../articles/random-effects-2l-bin.html">Random effects strategies in `mice.impute.2l.bin`</a></li>
     <li><a class="dropdown-item" href="../articles/predictor-codes.html">Codes in the predictor matrix</a></li>
+    <li><a class="dropdown-item" href="../articles/smc.html">Substantive-model-compatible imputation with `mice.impute.smc()`</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -93,6 +94,7 @@ The following functions produce a <code>mids</code> object:
 <span>  loggedEvents <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  future <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  chainSeed <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  cycleState <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  version <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/utils/packageDescription.html" class="external-link">packageVersion</a></span><span class="op">(</span><span class="st">"mice"</span><span class="op">)</span>,</span>
 <span>  date <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Sys.time.html" class="external-link">Sys.Date</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
@@ -326,6 +328,10 @@ it runs. See the section
 <dd><p>Calculated field</p></dd>
 
 
+<dt id="arg-cyclestate">cycleState<a class="anchor" aria-label="anchor" href="#arg-cyclestate"></a></dt>
+<dd><p>Calculated field</p></dd>
+
+
 <dt id="arg-version">version<a class="anchor" aria-label="anchor" href="#arg-version"></a></dt>
 <dd><p>Calculated field</p></dd>
 
@@ -485,6 +491,17 @@ each chain (<code>pid</code>); otherwise <code>NULL</code>.</p></dd>
 each chain, the state of its random number stream after the last
 iteration, used by <code><a href="mice.mids.html">mice.mids()</a></code> to continue the chain exactly;
 otherwise <code>NULL</code>.</p></dd>
+
+<dt><code>cycleState</code>:</dt>
+<dd><p>If a block method keeps a state between
+iterations (a method with a <code>cycleState</code> argument), a named
+list with, for each such block, a list with the state of each chain
+after the last iteration, used by
+<code><a href="mice.mids.html">mice.mids()</a></code> to continue the chain; otherwise <code>NULL</code>. The
+contents of a state belong to the block method. <code><a href="ibind.html">ibind()</a></code> joins
+the states of the chains, and <code><a href="cbind.html">rbind()</a></code>, <code><a href="cbind.html">cbind()</a></code> and
+<code><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter()</a></code> keep them unchanged, so a block method must check
+whether a state still fits the data it gets.</p></dd>
 
 <dt><code>version</code>:</dt>
 <dd><p>Version number of <code>mice</code> package that

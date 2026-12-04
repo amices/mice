@@ -4,8 +4,8 @@
 
 * **`mice.impute.smc()`: substantive-model-compatible imputation of a
   block.** The new block method `"smc"` imputes the incomplete outcome
-  and covariates of a substantive model by SMC-FCS (Bartlett et al.,
-  2015) inside the Gibbs sampler of `mice()`, by one call of
+  and covariates of a substantive model by SMC-FCS
+  (Bartlett et al., 2015) inside the Gibbs sampler of `mice()`, by one call of
   `smcfcs::smcfcs.cycle()` per iteration, while other variables are
   imputed by ordinary methods, e.g. `pmm`. The substantive model is the
   block's formula in `formulas`, e.g.
