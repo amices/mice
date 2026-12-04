@@ -169,21 +169,24 @@
 #'   blocks <- make.blocks(list(smc = "x", "y", "z", "v"))
 #'   meth <- make.method(dat, blocks = blocks)
 #'   meth["smc"] <- "smc"
+#'   # v in the substantive model of the imputations, but not in the
+#'   # analysis model
 #'   imp <- mice(dat,
-#'     blocks = blocks, method = meth,
-#'     formulas = list(smc = y ~ z + x + I(x^2)),
-#'     blots = list(smc = list(smtype = "lm", auxiliary = "v")),
-#'     m = 5, maxit = 5, seed = 1, print = FALSE
-#'   )
-#'   fit <- with(imp, lm(y ~ z + x + I(x^2)))
-#'   summary(pool(fit))
-#'
-#'   # usually advisable: v in the substantive model of the imputations,
-#'   # but not in the analysis model
-#'   imp2 <- mice(dat,
 #'     blocks = blocks, method = meth,
 #'     formulas = list(smc = y ~ z + x + I(x^2) + v),
 #'     blots = list(smc = list(smtype = "lm")),
+#'     m = 5, maxit = 5, seed = 1, print = FALSE
+#'   )
+#'   fit <- with(imp, lm(y ~ z + x + I(x^2)))
+#'   print(summary(pool(fit)))
+#'
+#'   # or, under the stronger assumption that v is unrelated to y given
+#'   # the covariates of the substantive model, omit v from the formula
+#'   # and use it as an auxiliary variable for imputing x
+#'   imp2 <- mice(dat,
+#'     blocks = blocks, method = meth,
+#'     formulas = list(smc = y ~ z + x + I(x^2)),
+#'     blots = list(smc = list(smtype = "lm", auxiliary = "v")),
 #'     m = 5, maxit = 5, seed = 1, print = FALSE
 #'   )
 #'   fit2 <- with(imp2, lm(y ~ z + x + I(x^2)))
