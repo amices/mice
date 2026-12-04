@@ -185,7 +185,10 @@ substantive model types \code{"weibull"}, \code{"dtsam"},
 measurement error (\code{"latnorm"}, \code{errorProneMatrix}) and
 coarsened factor covariates (\code{restrictions}) are available through
 \code{smcfcs::smcfcs()}. Passing \code{errorProneMatrix} or
-\code{restrictions} through \code{blots} is an error.
+\code{restrictions} through \code{blots} is an error. For
+\code{"compet"}, \pkg{smcfcs} allows different covariates for each
+cause, while \code{mice.impute.smc()} uses the same covariates for all
+causes; use \code{smcfcs::smcfcs()} for different models per cause.
 
 The method needs a version of \pkg{smcfcs} that has
 \code{smcfcs.cycle()}. The method is called \code{smc} rather than

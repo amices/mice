@@ -521,7 +521,8 @@ transplantation, 2 death. Transplantation and death are competing events.
 For `smtype = "compet"`, the formula has the form `Surv(time, status) ~ ...`
 with an event indicator that takes the value 0 for censoring and 1, 2, ...
 for the causes. The method expands it to one Cox model per cause, each with
-the same covariates.
+the same covariates. smcfcs itself also allows different covariates for
+each cause; for such models, use `smcfcs::smcfcs()`.
 
 ```{r}
 dat4 <- dat3
