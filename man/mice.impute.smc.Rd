@@ -62,9 +62,9 @@ factor and \code{"mlogit"} for other factors. An entry may also be an
 \item{auxiliary}{A character vector with the names of auxiliary
 variables: variables outside the substantive model that are used as
 predictors of the incomplete covariates in the block. Adding them to
-the substantive model instead is usually advisable (see Details). They must not be
-in the block. If incomplete, they are imputed by \code{mice} in blocks
-of their own, with any method that \code{mice} supports, e.g.
+the substantive model instead is usually advisable (see Details). They
+must not be in the block. If incomplete, they are imputed by \code{mice}
+in blocks of their own, with any method that \code{mice} supports, e.g.
 \code{"pmm"}, unlike the covariates in the block, which take an
 \pkg{smcfcs} method (see \code{smmethod}).}
 
