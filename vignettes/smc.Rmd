@@ -308,6 +308,54 @@ model, copper and cholesterol of the patients outside the trial are
 distributed as in the trial patients. That assumption cannot be checked
 from the data.
 
+### Comparison with standard FCS
+
+How does SMC-FCS compare with standard FCS here? In standard FCS, the
+outcome enters the imputation model of a covariate as a predictor, and for
+survival data there are two common choices. The naive choice uses the
+survival time and the event indicator as they are. @white-2009-1 showed
+that the event indicator and the cumulative baseline hazard $H_0(T)$ are
+the better predictors, and that the Nelson-Aalen estimate of $H_0(T)$,
+computed by `nelsonaalen()`, gives a good approximation when the effects of
+the covariates are small. SMC-FCS uses the Cox model itself. To compare
+like with like, both FCS analyses impute the incomplete variables by
+`"norm"`, as SMC-FCS does, so that the methods differ only in how the
+outcome enters.
+
+```{r}
+dat3.fcs <- dat3
+dat3.fcs$H0 <- nelsonaalen(dat3, time, death)
+meth.fcs <- make.method(dat3.fcs)
+meth.fcs[c("lcopper", "lchol", "trig", "platelet")] <- "norm"
+pred.naive <- make.predictorMatrix(dat3.fcs)
+pred.naive[, "H0"] <- 0
+pred.na <- make.predictorMatrix(dat3.fcs)
+pred.na[, "time"] <- 0
+imp3.naive <- mice(dat3.fcs,
+  method = meth.fcs, predictorMatrix = pred.naive,
+  m = 10, maxit = 10, seed = 1, print = FALSE
+)
+imp3.na <- mice(dat3.fcs,
+  method = meth.fcs, predictorMatrix = pred.na,
+  m = 10, maxit = 10, seed = 1, print = FALSE
+)
+fit3.naive <- with(imp3.naive, coxph(f3))
+fit3.na <- with(imp3.na, coxph(f3))
+compare(CC = fit3.cc, naive = fit3.naive, "Nelson-Aalen" = fit3.na,
+        SMC = fit3, digits = 3)
+```
+
+The three imputation analyses agree within one standard error for every
+coefficient. In runs with other seeds (not shown), the differences between
+the methods are about as large as those between runs, except that SMC-FCS
+gives a somewhat lower coefficient for cholesterol. That the methods agree
+is no surprise: the Cox model has no interactions or nonlinear terms, and
+the effects of copper and cholesterol are moderate, so the approximations
+of standard FCS work well. The differences become important with
+interactions or nonlinear effects in the substantive model, with stronger
+effects, or with more missing data, as the simulations of
+@white-2009-1 and @bartlett-2015-1 show.
+
 ### Plotting the cumulative hazard
 
 The hazard ratios are easier to grasp as curves. We take two patients who
