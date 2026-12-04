@@ -130,7 +130,8 @@ example, with formula \code{y ~ x + I(z^2)}, incomplete \code{x} and
 fully observed \code{z}, the model for \code{x} has no predictors:
 \code{z} is not a term on its own, and \code{z^2} is not a column. Both
 still enter the substantive model, which is used to impute the outcome
-and to accept or reject the draws of \code{x}. The default thus assumes
+(if it is incomplete) and to draw the missing values of \code{x}. The
+default thus assumes
 that \code{x} does not depend on \code{z} given the other predictors.
 Likewise, an incomplete covariate \code{x1} in \code{x1 + I(x1^2)}
 predicts the other covariates as \code{x1}, never as \code{x1^2}.
