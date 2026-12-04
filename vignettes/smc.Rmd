@@ -234,6 +234,9 @@ only 13 missing values and the covariates few, so the compatibility of the
 imputation model matters little in these data. SMC-FCS loses nothing,
 though: its standard errors are close to those of standard FCS, and its
 imputations agree with the interaction also in data where it matters.
+@bartlett-2015-1 show by simulation that with more missing data, standard
+FCS can bias interactions and nonlinear effects, and that SMC-FCS removes
+this bias.
 
 ## Cox regression
 
