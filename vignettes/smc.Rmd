@@ -439,6 +439,81 @@ The two routes differ by less
 than half a standard error for every coefficient, so in these data the
 assumption made by the auxiliary route matters little.
 
+### Transformed covariates
+
+Above, `ltrig` enters the substantive model on the log scale, the scale on
+which it is imputed. Sometimes the analysis needs a covariate on its
+original scale, while the covariate model fits better on another scale.
+The imputation and the substantive model can use different scales. There
+are two ways to do this.
+
+The first way writes the transformation as a term in the formula. The
+substantive model is evaluated for every draw of `ltrig`, so the term
+`I(exp(ltrig))` follows the imputations.
+
+```{r}
+f6 <- Surv(time, death) ~ age + edema + lbili + albumin + lcopper + lchol +
+  I(exp(ltrig)) + platelet
+imp6 <- mice(dat5,
+  blocks = blocks5, method = c(smc = "smc"),
+  formulas = list(smc = f6),
+  blots = list(smc = list(smtype = "coxph")),
+  m = 10, maxit = 10, seed = 1, print = FALSE
+)
+s6 <- summary(pool(with(imp6, coxph(f6))))
+s6[s6$term == "I(exp(ltrig))", c("term", "estimate", "std.error")]
+```
+
+The second way adds `trig` as a column of its own and makes it a passive
+variable of smcfcs through `smmethod`. smcfcs recomputes `trig` from
+`ltrig` after every draw. Both columns are incomplete and part of the
+model, so both are in the block.
+
+```{r}
+dat7 <- dat5
+dat7$trig <- exp(dat7$ltrig)
+blocks7 <- make.blocks(list(smc = c("lcopper", "lchol", "ltrig", "trig",
+                                    "platelet")))
+f7 <- Surv(time, death) ~ age + edema + lbili + albumin + lcopper + lchol +
+  trig + platelet
+imp7 <- mice(dat7,
+  blocks = blocks7, method = c(smc = "smc"),
+  formulas = list(smc = f7),
+  blots = list(smc = list(smtype = "coxph",
+                          smmethod = c(trig = "exp(ltrig)"))),
+  m = 10, maxit = 10, seed = 1, print = FALSE
+)
+s7 <- summary(pool(with(imp7, coxph(f7))))
+s7[s7$term == "trig", c("term", "estimate", "std.error")]
+all.equal(complete(imp7)$trig, exp(complete(imp7)$ltrig))
+```
+
+Both ways fit the same model and differ only by chance. The second way
+has the advantage that the completed data contain `trig` itself, for use
+in descriptive statistics or other analyses. Note that the passive
+variable is one of smcfcs, given in `smmethod`. The passive method of
+`mice`, `"~ I(exp(ltrig))"`, cannot be used inside the block, as smcfcs
+does not update such a variable within its cycle. In both ways, `ltrig`
+is the column that predicts the other covariates; transformations are not
+used as predictors.
+
+Such a transformation can be useful in several situations:
+
+- The analysis model needs the original scale, e.g. for a hazard ratio per
+  100 mg/dl, or to compare with a published model, while the variable is
+  skewed and `"norm"` fits poorly on that scale.
+- The imputations must be positive. On the log scale, `"norm"` cannot draw
+  negative values.
+- The analysis model must be the substantive model of the imputations.
+  Imputing with `ltrig` in the formula and analysing with `trig` would
+  break the compatibility that SMC-FCS provides.
+- The analysis model contains several functions of the same variable,
+  e.g. `trig` and its square, all derived from one imputed column.
+
+In these data, triglycerides have no effect on survival given the other
+covariates, so the example shows how the approach works, not that it
+matters here. We have not studied its properties by simulation.
+
 ## Competing risks
 
 In `pbc`, `status` codes the end of follow-up: 0 censored, 1 liver
