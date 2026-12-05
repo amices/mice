@@ -1,3 +1,51 @@
+# mice 3.20.2.9000
+
+### New features
+
+* **`mice.impute.smc()`: substantive-model-compatible imputation of a
+  block.** The new block method `"smc"` imputes the incomplete outcome
+  and covariates of a substantive model by SMC-FCS
+  (Bartlett et al., 2015) inside the Gibbs sampler of `mice()`, by one call of
+  `smcfcs::smcfcs.cycle()` per iteration, while other variables are
+  imputed by ordinary methods, e.g. `pmm`. The substantive model is the
+  block's formula in `formulas`, e.g.
+  `formulas = list(smc = y ~ x1 + I(x1^2) + x2)`, and the block must hold
+  exactly its incomplete variables. Further arguments go in `blots`:
+  `smtype` (`"lm"`, `"logistic"`, `"brlogistic"`, `"poisson"`,
+  `"coxph"` or `"compet"`), `smmethod`, `auxiliary`, `predictorMatrix`
+  and `rjlimit`. Auxiliary variables are used only when listed in
+  `auxiliary`. Rejection sampling failures are written to
+  `loggedEvents`. The method is called `smc` because `miceadds` has its
+  own `mice.impute.smcfcs()`. Requires `smcfcs` 2.1.0 or later.
+  Designed with Jonathan Bartlett.
+
+### Changes for block methods
+
+* **`blots` now reach block methods.** The entries of `blots[[block]]` are
+  passed to a block method (a method with a `format` argument, such as
+  `jomoImpute` or `panImpute`), as `?mice` documents. Before, they reached
+  only univariate methods and were silently dropped for block methods.
+  Code that set `blots` for a block with `jomoImpute` or `panImpute` now
+  passes these arguments to `mitml`, which changes its results. A `blots`
+  entry that names an argument mice itself sets (`data`, `formula`, `type`,
+  `format`, ...) gives an error.
+
+* **Block methods can get the completed data and keep a state.** A block
+  method with an `r` argument gets the completed data, with the current
+  imputations in the missing cells, together with `r`, and also `where`
+  and `ignore` if it has these arguments. A block method with a `block`
+  argument gets the names of the variables in its block. A block method
+  with a `cycleState` argument keeps a state per block and chain: it gets
+  `NULL`
+  in the first iteration and the state it returned (as attribute
+  `"cycleState"`) afterwards. The `mids` object has a new field
+  `cycleState`, so `mice.mids()` continues the state, also with
+  `future = TRUE`. `ibind()` joins the states, and `rbind()`, `cbind()`
+  and `filter()` keep them. Failure counts in the state
+  (`rjFailCount`, `flexsurvFailCount`) are written to `loggedEvents`.
+  Block methods without these arguments behave as before. This prepares
+  for a block method that calls `smcfcs::smcfcs.cycle()`.
+
 # mice 3.20.2
 
 ### Breaking changes

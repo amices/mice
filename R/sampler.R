@@ -19,7 +19,8 @@ sampler <- function(
   ...,
   progress = NULL,
   chain.id = seq_len(m),
-  post.globals = NULL
+  post.globals = NULL,
+  cycle.states = NULL
 ) {
   # objects used by post, sent along to a parallel worker
   for (nm in names(post.globals)) {
@@ -30,6 +31,11 @@ sampler <- function(
   maxit <- to - from + 1
   r <- !is.na(data)
   nimp <- nimp(where, blocks)
+
+  # state of block methods with a cycleState argument, one per block and
+  # chain, continued from cycle.states if given (e.g. by mice.mids)
+  cycle.states <- init.cycle.states(cycle.states, method, visitSequence, m)
+  fails.start <- lapply(cycle.states, function(s) lapply(s, fail.counts))
 
   # set up array for convergence checking
   chainMean <- chainVar <- initialize.chain(names(data), maxit, m)
@@ -144,39 +150,64 @@ sampler <- function(
 
               # multivariate imputation - pred and formula
               if (mult) {
-                mis <- !r
-                mis[, setdiff(colnames(data), b)] <- FALSE
-                data[mis] <- NA
-
                 fm <- impute.fun(paste("mice.impute", theMethod, sep = "."))
+                fargs <- block.formals(fm)
+
+                # a method with an r argument gets the completed data and
+                # r; other methods get the block's missing cells as NA
+                has.r <- "r" %in% fargs
+                if (!has.r) {
+                  mis <- !r
+                  mis[, setdiff(colnames(data), b)] <- FALSE
+                  data[mis] <- NA
+                }
+
                 if (ct == "formula") {
-                  imputes <- do.call(
-                    fm,
-                    args = list(
-                      data = data,
-                      formula = ff,
-                      ...
-                    )
-                  )
+                  args <- list(data = data, formula = ff)
                 } else if (ct == "pred") {
                   # the variables in the block are targets, also when
                   # make.predictorMatrix() set a single-variable block
                   # named after its variable to 0 (#379)
                   type <- pred
                   type[b][type[b] == 0] <- 1
-                  imputes <- do.call(
-                    fm,
-                    args = list(
-                      data = data,
-                      type = type,
-                      ...
-                    )
-                  )
+                  args <- list(data = data, type = type)
                 } else {
                   stop("Cannot call function of type ", ct, call. = FALSE)
                 }
+                if (has.r) {
+                  args$r <- r
+                  if ("where" %in% fargs) {
+                    args$where <- where
+                  }
+                  if ("ignore" %in% fargs) {
+                    args$ignore <- ignore
+                  }
+                }
+                if ("block" %in% fargs) {
+                  args$block <- b
+                }
+                has.state <- "cycleState" %in% fargs
+                if (has.state) {
+                  args["cycleState"] <- list(cycle.states[[h]][[i]])
+                }
+                clash <- intersect(names(user), c(names(args), "format"))
+                if (length(clash) > 0L) {
+                  stop(
+                    "blots for block '",
+                    h,
+                    "' cannot set argument(s) set by mice: ",
+                    paste(clash, collapse = ", "),
+                    call. = FALSE
+                  )
+                }
+                imputes <- do.call(fm, args = c(args, user, list(...)))
+
                 if (is.null(imputes)) {
                   stop("No imputations from ", theMethod, h, call. = FALSE)
+                }
+                if (has.state) {
+                  cycle.states[[h]][i] <- list(attr(imputes, "cycleState"))
+                  attr(imputes, "cycleState") <- NULL
                 }
                 for (j in names(imputes)) {
                   imp[[j]][, i] <- imputes[[j]]
@@ -239,6 +270,29 @@ sampler <- function(
       }
     } # end main iteration
 
+    # log the failures that block methods counted during this call
+    for (i in seq_len(m)) {
+      for (h in names(cycle.states)) {
+        fails <- fail.counts(cycle.states[[h]][[i]]) - fails.start[[h]][[i]]
+        out <- fail.counts.message(fails)
+        if (length(out) == 0L) {
+          next
+        }
+        oldstate <- get(".mice.state", pos = parent.frame())
+        newstate <- list(
+          it = to,
+          im = chain.id[i],
+          dep = h,
+          meth = method[[h]],
+          log = oldstate$log
+        )
+        assign(".mice.state", newstate, pos = parent.frame(), inherits = TRUE)
+        for (o in out) {
+          updateLog(out = o)
+        }
+      }
+    }
+
     if (printFlag) {
       r <- get("loggedEvents", parent.frame(1))
       ridge.used <- any(grepl("A ridge penalty", r$out))
@@ -249,7 +303,98 @@ sampler <- function(
       }
     }
   }
-  list(iteration = maxit, imp = imp, chainMean = chainMean, chainVar = chainVar)
+  list(
+    iteration = maxit,
+    imp = imp,
+    chainMean = chainMean,
+    chainVar = chainVar,
+    cycleState = if (length(cycle.states) > 0L) cycle.states
+  )
+}
+
+
+# Names of the formal arguments of block method fm, a function or the
+# name of one
+block.formals <- function(fm) {
+  if (is.character(fm)) {
+    fm <- get(fm)
+  }
+  names(formals(fm))
+}
+
+
+# Returns a list with, for each block in visitSequence whose method has a
+# cycleState argument, a list of m states. The states are taken from
+# cycle.states where present, and are NULL otherwise.
+init.cycle.states <- function(cycle.states, method, visitSequence, m) {
+  out <- list()
+  for (h in unique(visitSequence)) {
+    meth <- method[[h]]
+    if (meth == "" || is.passive(meth)) {
+      next
+    }
+    fn <- paste0("mice.impute.", meth)
+    if (!handles.format(fn)) {
+      next
+    }
+    if (!"cycleState" %in% block.formals(impute.fun(fn))) {
+      next
+    }
+    s <- cycle.states[[h]]
+    if (length(s) != m) {
+      s <- vector("list", m)
+    }
+    out[[h]] <- s
+  }
+  out
+}
+
+
+# Failure counts recorded in a cycle state, zero if absent. rjdraws is the
+# number of draws by rejection sampling, counted by mice.impute.smc()
+fail.counts <- function(state) {
+  count <- function(x) if (is.null(x)) 0 else x
+  c(
+    rj = count(state$rjFailCount),
+    rjdraws = count(state$rjDrawCount),
+    flexsurv = count(state$flexsurvFailCount)
+  )
+}
+
+
+# Messages for the loggedEvents about failure counts. The rejection
+# sampling failures are given as a percentage of the draws, if known, and
+# the advice to increase rjlimit only if that is more than 1 percent.
+fail.counts.message <- function(fails) {
+  out <- character(0)
+  rj <- fails[["rj"]]
+  if (rj > 0) {
+    draws <- if ("rjdraws" %in% names(fails)) fails[["rjdraws"]] else 0
+    pct <- if (draws > 0) 100 * rj / draws else NA
+    out <- c(
+      out,
+      paste0(
+        rj,
+        " rejection sampling failure",
+        if (rj > 1) "s",
+        if (!is.na(pct)) {
+          paste0(" (", format(signif(pct, 2), scientific = FALSE), "%)")
+        },
+        if (is.na(pct) || pct > 1) "; increase rjlimit"
+      )
+    )
+  }
+  if (fails[["flexsurv"]] > 0) {
+    out <- c(
+      out,
+      paste0(
+        fails[["flexsurv"]],
+        " flexsurv fit failure",
+        if (fails[["flexsurv"]] > 1) "s"
+      )
+    )
+  }
+  out
 }
 
 

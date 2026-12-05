@@ -52,6 +52,7 @@ The function constructs the elements of the filtered \code{mids} object as follo
 \code{loggedEvents}    \tab Equals \code{.data$loggedEvents}\cr
 \code{future}          \tab Equals \code{.data$future}\cr
 \code{chainSeed}       \tab Equals \code{.data$chainSeed}\cr
+\code{cycleState}      \tab Equals \code{.data$cycleState}\cr
 \code{version}    \tab Replaced with current version\cr
 \code{date}       \tab Replaced with current date
 }

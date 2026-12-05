@@ -31,7 +31,7 @@ Generates Multivariate Imputations by Chained Equations (MICE)"><meta property="
 
     <a class="navbar-brand me-2" href="../index.html">mice</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.20.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.20.2.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -48,6 +48,7 @@ Generates Multivariate Imputations by Chained Equations (MICE)"><meta property="
     <li><a class="dropdown-item" href="../articles/newdata.html">Imputing new data</a></li>
     <li><a class="dropdown-item" href="../articles/random-effects-2l-bin.html">Random effects strategies in `mice.impute.2l.bin`</a></li>
     <li><a class="dropdown-item" href="../articles/predictor-codes.html">Codes in the predictor matrix</a></li>
+    <li><a class="dropdown-item" href="../articles/smc.html">Substantive-model-compatible imputation with `mice.impute.smc()`</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -365,6 +366,34 @@ mechanism allows uses to write customized imputation function,
 <code>mice.impute.myfunc</code>. To call it for all columns specify
 <code>method='myfunc'</code>.  To call it only for, say, column 2 specify
 <code>method=c('norm','myfunc','logreg',...{})</code>.</p>
+<p><em>Block methods:</em> A method with a <code>format</code> argument, such as
+<code><a href="mice.impute.jomoImpute.html">mice.impute.jomoImpute()</a></code>, imputes all variables of a block at
+once. Built-in block methods are <code>jomoImpute</code>, <code>panImpute</code>,
+<code>mpmm</code>, and <code>smc</code> for substantive-model-compatible
+imputation by SMC-FCS (see <code><a href="mice.impute.smc.html">mice.impute.smc</a></code>). It gets
+the data with the missing cells of the block set to
+<code>NA</code>, together with either the block's formula (<code>formula</code>) or
+its row of the <code>predictorMatrix</code> (<code>type</code>), and the entries of
+<code>blots[[block]]</code>. It returns a list with the imputations of each
+variable of the block. A block method with an <code>r</code> argument gets the
+completed data instead, with the current imputations in the missing
+cells, and the response indicator <code>r = !is.na(data)</code>. If it also
+has arguments <code>where</code> or <code>ignore</code>, it gets these as well. A
+block method with a <code>block</code> argument gets the names of the
+variables in its block. A block method with a <code>cycleState</code> argument
+keeps a state between iterations:
+it gets <code>NULL</code> in the first iteration of each chain,
+and otherwise the state it returned in the previous iteration, as the
+attribute <code>"cycleState"</code> of its imputations. The state is stored
+per block and chain in the <code>mids</code> object, so that
+<code><a href="mice.mids.html">mice.mids()</a></code> can continue it. If a state holds the counts
+<code>rjFailCount</code> or <code>flexsurvFailCount</code>, their increase is
+written to the <code>loggedEvents</code>, one row per block and chain. The
+count covers all variables of the block and all iterations of the call
+to <code>mice()</code> or <code><a href="mice.mids.html">mice.mids()</a></code>; <code>it</code> is the last
+iteration. If the state also holds <code>rjDrawCount</code>, the number of
+draws by rejection sampling, the failures are given as a percentage of
+these draws.</p>
 <p><em>Blocks without cells to impute:</em> By default, every block gets a
 method, also a block without missing data. Whether <code>mice()</code> calls
 the method follows from <code>where</code>: a block with <code>nimp(where,

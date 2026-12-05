@@ -19,7 +19,7 @@ different MNAR assumptions on the conclusions."><meta property="og:image" conten
 
     <a class="navbar-brand me-2" href="../index.html">mice</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.20.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.20.2.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -36,6 +36,7 @@ different MNAR assumptions on the conclusions."><meta property="og:image" conten
     <li><a class="dropdown-item" href="../articles/newdata.html">Imputing new data</a></li>
     <li><a class="dropdown-item" href="../articles/random-effects-2l-bin.html">Random effects strategies in `mice.impute.2l.bin`</a></li>
     <li><a class="dropdown-item" href="../articles/predictor-codes.html">Codes in the predictor matrix</a></li>
+    <li><a class="dropdown-item" href="../articles/smc.html">Substantive-model-compatible imputation with `mice.impute.smc()`</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -234,7 +235,7 @@ imputation of missing blood pressure covariates in survival analysis.
 <span class="r-in"><span><span class="co"># Obtain MI results: Note they coincide with those from old version at</span></span></span>
 <span class="r-in"><span><span class="co"># https://github.com/moreno-betancur/NARFCS</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="pool.html">pool</a></span><span class="op">(</span><span class="fu"><a href="with.mids.html">with</a></span><span class="op">(</span><span class="va">impNARFCS</span>, <span class="fu"><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm</a></span><span class="op">(</span><span class="va">Y</span> <span class="op">~</span> <span class="va">X</span> <span class="op">+</span> <span class="va">Z</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">$</span><span class="va">pooled</span><span class="op">$</span><span class="va">estimate</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1]  19.37   3.04 -14.64 -28.59</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1]  19.368813   3.039045 -14.643202 -28.586061</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># 2: Example passing also auxiliary data to MNAR procedure (umx)</span></span></span>
 <span class="r-in"><span><span class="co"># Assumptions:</span></span></span>
@@ -260,7 +261,7 @@ imputation of missing blood pressure covariates in survival analysis.
 <span class="r-in"><span><span class="co"># Obtain MI results: As expected they differ (slightly) from those</span></span></span>
 <span class="r-in"><span><span class="co"># from old version at https://github.com/moreno-betancur/NARFCS</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="pool.html">pool</a></span><span class="op">(</span><span class="fu"><a href="with.mids.html">with</a></span><span class="op">(</span><span class="va">impNARFCS</span>, <span class="fu"><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm</a></span><span class="op">(</span><span class="va">Y</span> <span class="op">~</span> <span class="va">X</span> <span class="op">+</span> <span class="va">Z</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">$</span><span class="va">pooled</span><span class="op">$</span><span class="va">estimate</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1]  19.52   2.95 -14.73 -28.70</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1]  19.521134   2.952546 -14.729454 -28.699292</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
