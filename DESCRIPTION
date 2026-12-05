@@ -48,7 +48,9 @@ Authors@R: c(person("Stef", "van Buuren", role = c("aut","cre"),
     person("Frederik", "Fabricius-Bjerre", role = "ctb",
     email = "frederik@fabriciusbjerre.dk"),
     person("Masayoshi", "Takahashi", role = "ctb",
-    email = "mtakahashi615@g.chuo-u.ac.jp"))
+    email = "mtakahashi615@g.chuo-u.ac.jp"),
+    person("Jonathan", "Bartlett", role = "ctb",
+    email = "jonathan.bartlett1@lshtm.ac.uk"))
 Maintainer: Stef van Buuren <stef.vanbuuren@tno.nl>
 Depends:
     R (>= 4.1.0)
