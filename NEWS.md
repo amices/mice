@@ -168,9 +168,10 @@
   and `chainSeed` (the state of the random number stream of each chain).
   `mice.mids()` gains the argument `future`. By default, an object created
   with `future = TRUE` continues as futures, with the same result as one
-  `mice()` call with all iterations. `rbind()`, `cbind()`, `filter()` and
-  `ibind()` keep the new fields. Thanks @HenrikBengtsson for advice
-  (#735, #736). Requires `future` and `future.apply`. See the vignettes
+  `mice()` call with all iterations. `rbind()`, `cbind()`,
+  `filter.mids()` and `ibind()` keep the new fields. Thanks
+  @HenrikBengtsson for advice (#735, #736). Requires `future` and
+  `future.apply`. See the vignettes
   [Parallel imputation](https://amices.org/mice/articles/parallel.html)
   and [Parallel imputation: benchmarks](https://amices.org/mice/articles/parallel-benchmark.html).
 
@@ -721,7 +722,7 @@ is based on the suggestion in
 <https://github.com/amices/mice/issues/32#issuecomment-355600365>. See #32 for 
 more background and techniques. Crafted by Patrick Rockenschaub
 
-* **New `filter()` function for `mids` objects**. New `filter()` method that 
+* **New `filter.mids()` function for `mids` objects**. New `filter.mids()` method that 
 subsets a `mids` object (multiply-imputed data set).
 The method accepts a logical vector of length `nrow(data)`, or an expression
 to construct such a vector from the incomplete data. (#269). 
