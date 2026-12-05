@@ -190,5 +190,6 @@ articles:
     - parallel
     - parallel-benchmark
     - newdata
+    - custom-imputation
     - random-effects-2l-bin
     - predictor-codes

@@ -1,0 +1,155 @@
+---
+title: "Writing a custom imputation function"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Writing a custom imputation function}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+
+# The sampler looks for method functions on the search path.
+isolated_render <- !identical(knitr::knit_global(), globalenv())
+if (isolated_render) {
+  attach(NULL, name = "mice-vignette-methods")
+}
+register_for_render <- function(name, method) {
+  if (isolated_render) {
+    assign(name, method, envir = as.environment("mice-vignette-methods"))
+  }
+}
+```
+
+Use a custom imputation function when the built-in methods cannot draw replacements from the model you need. This guide covers functions that impute one variable at a time for single-level or clustered data.
+
+## The single-level interface
+
+Name the function `mice.impute.<method>` and define it in the R session's global environment, or make it available from an attached package. In `mice()`, set the corresponding entry in `method` to the suffix.
+
+`mice()` passes the following arguments to an elementary imputation function.
+
+| Argument | Meaning |
+|---|---|
+| `y` | The target variable, with one value per row. |
+| `ry` | A logical vector identifying rows available to fit the imputation model. |
+| `x` | The predictor design matrix, with the same rows as the target. It can have zero columns. |
+| `wy` | A logical vector identifying the rows to impute. |
+| `...` | Other arguments passed by the sampler, including arguments supplied to `mice()`. |
+
+Return a vector of length `sum(wy)` in the order of the selected rows. Use the type expected by the target. Fit the model to `y[ry]` and the corresponding rows of `x`. Use `wy` to select predictions or draws. The `where` and `ignore` arguments to `mice()` can make `wy` differ from `!ry`.
+
+The function below uses a constant mean to illustrate the interface. It ignores predictors and produces the same values across imputations. For inference, select an imputation model that matches the data and draws replacements with the required uncertainty.
+
+```{r demo-mean}
+library(mice)
+
+mice.impute.demo_mean <- function(y, ry, x, wy = !ry, ...) {
+  if (!any(wy)) {
+    return(numeric(0))
+  }
+  if (!any(ry)) {
+    stop("The mean requires at least one observed value.")
+  }
+  rep(mean(y[ry]), sum(wy))
+}
+```
+
+```{r register-demo-mean, include=FALSE}
+register_for_render("mice.impute.demo_mean", mice.impute.demo_mean)
+```
+
+## Test the function directly
+
+Start with small inputs where the result is known. Check the output type and length, and use a `wy` mask that leaves one missing row untouched. Also check zero requested rows and inputs with too few observations for the model.
+
+```{r test-direct}
+y <- c(10, NA, 30, NA)
+x <- matrix(numeric(), nrow = length(y), ncol = 0)
+ry <- !is.na(y)
+wy <- c(FALSE, FALSE, FALSE, TRUE)
+
+result <- mice.impute.demo_mean(y, ry, x, wy)
+stopifnot(
+  is.numeric(result),
+  length(result) == sum(wy),
+  identical(result, 20),
+  identical(mice.impute.demo_mean(y, ry, x), c(20, 20)),
+  identical(mice.impute.demo_mean(y, ry, x, rep(FALSE, 4)), numeric(0)),
+  inherits(try(mice.impute.demo_mean(y, rep(FALSE, 4), x, wy), silent = TRUE), "try-error")
+)
+```
+
+Then check that `mice()` finds the named function and places the result in the requested row.
+
+```{r test-with-mice}
+data <- data.frame(outcome = y, auxiliary = 1:4)
+method <- make.method(data)
+method["outcome"] <- "demo_mean"
+predictor_matrix <- make.predictorMatrix(data)
+predictor_matrix["outcome", ] <- 0L
+
+where <- is.na(data)
+where[2L, "outcome"] <- FALSE
+
+imp <- mice(
+  data, method = method, predictorMatrix = predictor_matrix, where = where,
+  m = 1, maxit = 1, printFlag = FALSE, seed = 28
+)
+
+stopifnot(identical(complete(imp)$outcome, c(10, NA, 30, 20)))
+```
+
+## The two-level interface
+
+A two-level imputation function also takes a `type` vector describing the columns of `x`. Code the cluster identifier as `-2` in the target row of `predictorMatrix`. The interpretation of the other codes depends on the method. See `?mice.impute.2l.norm` and `?mice.impute.2l.pan` for examples.
+
+This wrapper checks that exactly one design column identifies clusters and then delegates the model and draws to the built-in two-level normal imputer. It uses the same naming convention and returns the same vector of imputations.
+
+```{r demo-two-level}
+mice.impute.demo_two_level <- function(y, ry, x, type, wy = !ry, ...) {
+  if (length(type) != ncol(x) || sum(type == -2L) != 1L) {
+    stop("Supply exactly one cluster column coded as -2.")
+  }
+  mice.impute.2l.norm(y = y, ry = ry, x = x, type = type, wy = wy, ...)
+}
+```
+
+```{r register-demo-two-level, include=FALSE}
+register_for_render("mice.impute.demo_two_level", mice.impute.demo_two_level)
+```
+
+```{r test-two-level}
+clustered <- data.frame(
+  cluster = rep(1:4, each = 5),
+  outcome = c(
+    6, 9, 5, 8, NA, 10, 14, 11, 13, NA,
+    13, 18, 14, 16, NA, 17, 23, 19, 20, NA
+  )
+)
+method <- make.method(clustered)
+method["outcome"] <- "demo_two_level"
+predictor_matrix <- make.predictorMatrix(clustered)
+predictor_matrix["outcome", "cluster"] <- -2L
+
+imp <- mice(
+  clustered, method = method, predictorMatrix = predictor_matrix,
+  m = 1, maxit = 1, printFlag = FALSE, seed = 42
+)
+
+completed <- complete(imp)$outcome
+observed <- !is.na(clustered$outcome)
+stopifnot(
+  identical(completed[observed], clustered$outcome[observed]),
+  all(is.finite(completed[!observed]))
+)
+```
+
+When you implement a new two-level model, test partially observed clusters and clusters with no observed outcomes if your method supports both. Document any limitations, such as which predictor codes and `where` patterns your method accepts.
+
+```{r cleanup, include=FALSE}
+if (isolated_render) {
+  detach("mice-vignette-methods", character.only = TRUE)
+}
+```
