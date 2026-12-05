@@ -41,7 +41,7 @@
   `"cycleState"`) afterwards. The `mids` object has a new field
   `cycleState`, so `mice.mids()` continues the state, also with
   `future = TRUE`. `ibind()` joins the states, and `rbind()`, `cbind()`
-  and `filter()` keep them. Failure counts in the state
+  and `filter.mids()` keep them. Failure counts in the state
   (`rjFailCount`, `flexsurvFailCount`) are written to `loggedEvents`.
   Block methods without these arguments behave as before. This prepares
   for a block method that calls `smcfcs::smcfcs.cycle()`.
