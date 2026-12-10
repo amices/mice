@@ -1,14 +1,5 @@
 #' Wrapper function that runs MICE in parallel
 #'
-#' @description
-#' **Deprecated**: This function is deprecated as of `mice 3.18.0`. Please use
-#' \code{mice(..., parallel = TRUE)} instead, which integrates native support
-#' for parallel imputation via the \pkg{future} and \pkg{future.apply} frameworks.
-#'
-#' This wrapper is kept for backward compatibility and was based on the
-#' \pkg{furrr} package, using \code{future_map()} to distribute imputations
-#' across multiple R sessions. The output is combined via \code{\link{ibind}}.
-#'
 #' This is a wrapper function for \code{\link{mice}}, using multiple cores to
 #' execute \code{\link{mice}} in parallel. As a result, the imputation
 #' procedure can be sped up, which may be useful in general. By default,
@@ -20,6 +11,11 @@
 #' \code{future_map} to allow the use of \code{futuremice} on Mac, Linux and
 #' Windows systems.
 #'
+#' The recommended way to run the chains in
+#' parallel is \code{mice(..., future = TRUE)}, which uses the \pkg{future}
+#' plan set by the user. See the section \emph{Parallel imputation} in
+#' \code{\link{mice}()}. \code{futuremice()} is kept for backward
+#' compatibility.
 #'
 #' This wrapper function combines the output of \code{\link[furrr]{future_map}} with
 #' function \code{\link{ibind}} from the \code{\link{mice}} package. A
@@ -38,7 +34,7 @@
 #' @aliases futuremice
 #' @param data A data frame or matrix containing the incomplete data. Similar to
 #' the first argument of \code{\link{mice}}.
-#' @param m The number of desired imputated datasets. By default $m=5$ as with
+#' @param m The number of desired imputed datasets. By default $m=5$ as with
 #' \code{mice}
 #' @param parallelseed A scalar to be used to obtain reproducible results over
 #' the futures. The default \code{parallelseed = NA} will result in a seed value
@@ -98,12 +94,6 @@ futuremice <- function(
   globals = NULL,
   ...
 ) {
-  warning(
-    "'futuremice()' is deprecated as of mice 3.18.0. ",
-    "Please use 'mice(..., parallel = TRUE)' instead.",
-    call. = FALSE
-  )
-
   # check if packages available
   install.on.demand("parallelly", ...)
   install.on.demand("furrr", ...)
@@ -118,8 +108,12 @@ futuremice <- function(
     stop("Data has no missing values")
   }
 
-  # number of available cores
-  available <- parallelly::availableCores(logical = use.logical)
+  # number of available cores, keeping one free, at least 1 and at most m
+  available <- parallelly::availableCores(
+    logical = use.logical,
+    omit = 1,
+    max = m
+  )
 
   # set the number of cores
   n.core <- check.cores(n.core, available, m)
@@ -180,8 +174,9 @@ futuremice <- function(
     )
   }
 
-  # start multisession
-  future::plan(future.plan, workers = n.core)
+  # start multisession, restore the plan of the user on exit
+  oldplan <- future::plan(future.plan, workers = n.core)
+  on.exit(future::plan(oldplan), add = TRUE)
 
   # begin future
   imps <- furrr::future_map(
@@ -195,9 +190,6 @@ futuremice <- function(
       packages = packages
     )
   )
-
-  # end multisession
-  future::plan(future::sequential)
 
   # stitch future into mids
 
@@ -218,17 +210,18 @@ futuremice <- function(
   return(imp)
 }
 
+# available is the number of usable cores, as returned by
+# parallelly::availableCores(omit = 1, max = m), so at least 1
 check.cores <- function(n.core, available, m) {
+  available <- max(1L, min(available, m))
   if (is.null(n.core)) {
-    n.core <- min(available - 1, m)
-  } else {
-    if (n.core > available | n.core > m) {
-      warning(paste(
-        "'n.core' exceeds the maximum number of available cores on your machine or the number of imputations, and is set to",
-        min(available - 1, m)
-      ))
-    }
-    n.core <- min(available - 1, m, n.core)
+    return(available)
   }
-  n.core
+  if (n.core > available) {
+    warning(paste(
+      "'n.core' exceeds the maximum number of available cores on your machine or the number of imputations, and is set to",
+      available
+    ))
+  }
+  min(available, n.core)
 }

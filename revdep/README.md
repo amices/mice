@@ -1,101 +1,94 @@
 # Platform
 
-|field    |value                                                                                            |
-|:--------|:------------------------------------------------------------------------------------------------|
-|version  |R version 4.5.0 (2025-04-11)                                                                     |
-|os       |macOS Sequoia 15.5                                                                               |
-|system   |aarch64, darwin20                                                                                |
-|ui       |RStudio                                                                                          |
-|language |(EN)                                                                                             |
-|collate  |en_US.UTF-8                                                                                      |
-|ctype    |en_US.UTF-8                                                                                      |
-|tz       |Europe/Amsterdam                                                                                 |
-|date     |2025-05-26                                                                                       |
-|rstudio  |2025.05.0+496 Mariposa Orchid (desktop)                                                          |
-|pandoc   |3.4 @ /Applications/RStudio.app/Contents/Resources/app/quarto/bin/tools/aarch64/ (via rmarkdown) |
-|quarto   |1.6.42 @ /usr/local/bin/quarto                                                                   |
+|field    |value                           |
+|:--------|:-------------------------------|
+|version  |R version 4.6.2 (2026-10-29)    |
+|os       |macOS Tahoe 26.7.3              |
+|system   |aarch64, darwin23               |
+|ui       |X11                             |
+|language |(EN)                            |
+|collate  |C.UTF-8                         |
+|ctype    |C.UTF-8                         |
+|tz       |Europe/Amsterdam                |
+|date     |2026-11-27                      |
+|pandoc   |3.10 @ /opt/homebrew/bin/pandoc |
+|quarto   |1.9.36 @ /usr/local/bin/quarto  |
 
 # Dependencies
 
-|package     |old         |new         |Δ  |
-|:-----------|:-----------|:-----------|:--|
-|mice        |3.17.0      |3.18.0      |*  |
-|backports   |1.5.0       |1.5.0       |   |
-|bit         |4.6.0       |4.6.0       |   |
-|bit64       |4.6.0-1     |4.6.0-1     |   |
-|broom       |1.0.8       |1.0.8       |   |
-|cli         |3.6.5       |3.6.5       |   |
-|clipr       |0.8.0       |0.8.0       |   |
-|cpp11       |0.5.2       |0.5.2       |   |
-|crayon      |1.5.3       |1.5.3       |   |
-|dplyr       |1.1.4       |1.1.4       |   |
-|fansi       |1.0.6       |1.0.6       |   |
-|forcats     |1.0.0       |1.0.0       |   |
-|foreach     |1.5.2       |1.5.2       |   |
-|generics    |0.1.4       |0.1.4       |   |
-|glmnet      |4.1-8       |4.1-8       |   |
-|glue        |1.8.0       |1.8.0       |   |
-|haven       |2.5.4       |2.5.4       |   |
-|hms         |1.1.3       |1.1.3       |   |
-|iterators   |1.0.14      |1.0.14      |   |
-|jomo        |2.7-6       |2.7-6       |   |
-|lifecycle   |1.0.4       |1.0.4       |   |
-|lme4        |1.1-37      |1.1-37      |   |
-|magrittr    |2.0.3       |2.0.3       |   |
-|minqa       |1.2.8       |1.2.8       |   |
-|mitml       |0.4-5       |0.4-5       |   |
-|nloptr      |2.2.1       |2.2.1       |   |
-|numDeriv    |2016.8-1.1  |2016.8-1.1  |   |
-|ordinal     |2023.12-4.1 |2023.12-4.1 |   |
-|pan         |1.9         |1.9         |   |
-|pillar      |1.10.2      |1.10.2      |   |
-|pkgconfig   |2.0.3       |2.0.3       |   |
-|prettyunits |1.2.0       |1.2.0       |   |
-|progress    |1.2.3       |1.2.3       |   |
-|purrr       |1.0.4       |1.0.4       |   |
-|R6          |2.6.1       |2.6.1       |   |
-|rbibutils   |2.3         |2.3         |   |
-|Rcpp        |1.0.14      |1.0.14      |   |
-|RcppEigen   |0.3.4.0.2   |0.3.4.0.2   |   |
-|Rdpack      |2.6.4       |2.6.4       |   |
-|readr       |2.1.5       |2.1.5       |   |
-|reformulas  |0.4.1       |0.4.1       |   |
-|rlang       |1.1.6       |1.1.6       |   |
-|shape       |1.4.6.1     |1.4.6.1     |   |
-|stringi     |1.8.7       |1.8.7       |   |
-|stringr     |1.5.1       |1.5.1       |   |
-|tibble      |3.2.1       |3.2.1       |   |
-|tidyr       |1.3.1       |1.3.1       |   |
-|tidyselect  |1.2.1       |1.2.1       |   |
-|tzdb        |0.5.0       |0.5.0       |   |
-|ucminf      |1.2.2       |1.2.2       |   |
-|utf8        |1.2.5       |1.2.5       |   |
-|vctrs       |0.6.5       |0.6.5       |   |
-|vroom       |1.6.5       |1.6.5       |   |
-|withr       |3.0.2       |3.0.2       |   |
+|package     |old        |new    |Δ  |
+|:-----------|:----------|:------|:--|
+|mice        |3.19.0     |3.20.0 |*  |
+|backports   |1.5.1      |1.5.1  |   |
+|bit         |4.6.0      |NA     |*  |
+|bit64       |4.8.6      |NA     |*  |
+|broom       |1.0.13     |1.0.13 |   |
+|cli         |3.6.6      |3.6.6  |   |
+|clipr       |0.8.1      |NA     |*  |
+|cpp11       |0.5.5      |0.5.5  |   |
+|crayon      |1.5.3      |NA     |*  |
+|dplyr       |1.2.1      |1.2.1  |   |
+|forcats     |1.0.1      |NA     |*  |
+|foreach     |1.5.2      |NA     |*  |
+|generics    |0.1.4      |0.1.4  |   |
+|glmnet      |5.2        |NA     |*  |
+|glue        |1.8.1      |1.8.1  |   |
+|haven       |2.5.5      |NA     |*  |
+|hms         |1.1.4      |NA     |*  |
+|iterators   |1.0.14     |NA     |*  |
+|jomo        |2.7-6      |NA     |*  |
+|lifecycle   |1.0.5      |1.0.5  |   |
+|lme4        |2.1-0      |NA     |*  |
+|magrittr    |2.0.5      |2.0.5  |   |
+|minqa       |1.2.8      |NA     |*  |
+|mitml       |0.4-5      |NA     |*  |
+|nloptr      |2.2.1      |NA     |*  |
+|numDeriv    |2016.8-1.1 |NA     |*  |
+|ordinal     |2026.7-26  |NA     |*  |
+|pan         |2.0        |NA     |*  |
+|pillar      |1.11.1     |1.11.1 |   |
+|pkgconfig   |2.0.3      |2.0.3  |   |
+|prettyunits |1.2.0      |NA     |*  |
+|progress    |1.2.3      |NA     |*  |
+|purrr       |1.2.2      |1.2.2  |   |
+|R6          |2.6.1      |2.6.1  |   |
+|rbibutils   |2.4.1      |NA     |*  |
+|Rcpp        |1.1.2      |1.1.2  |   |
+|RcppEigen   |0.3.4.0.2  |NA     |*  |
+|Rdpack      |2.6.6      |NA     |*  |
+|readr       |2.2.0      |NA     |*  |
+|reformulas  |0.4.4      |NA     |*  |
+|rlang       |1.3.0      |1.3.0  |   |
+|shape       |1.4.6.1    |NA     |*  |
+|stringi     |1.8.9      |1.8.9  |   |
+|stringr     |1.6.0      |1.6.0  |   |
+|tibble      |3.3.1      |3.3.1  |   |
+|tidyr       |1.3.2      |1.3.2  |   |
+|tidyselect  |1.2.1      |1.2.1  |   |
+|tzdb        |0.5.0      |NA     |*  |
+|ucminf      |1.2.3      |NA     |*  |
+|utf8        |1.2.6      |1.2.6  |   |
+|vctrs       |0.7.3      |0.7.3  |   |
+|vroom       |1.7.1      |NA     |*  |
+|withr       |3.0.3      |3.0.3  |   |
 
 # Revdeps
 
-## Failed to check (12)
+## Failed to check (5)
 
-|package    |version    |error |warning |note |
-|:----------|:----------|:-----|:-------|:----|
-|BGGM       |2.1.5      |1     |        |     |
-|brms       |2.22.0     |1     |1       |     |
-|clusterMI  |1.5        |1     |        |     |
-|dynr       |0.1.16-105 |1     |        |     |
-|Hmisc      |5.2-3      |1     |        |     |
-|logistf    |1.26.1     |1     |        |     |
-|miceadds   |3.17-44    |1     |        |     |
-|miceFast   |0.8.5      |1     |        |     |
-|mixgb      |1.5.3      |1     |        |     |
-|RefBasedMI |0.2.0      |1     |        |     |
-|rms        |8.0-0      |1     |        |     |
-|rmsb       |1.1-2      |1     |        |     |
+|package |version    |error |warning |note |
+|:-------|:----------|:-----|:-------|:----|
+|dynr    |0.1.16-114 |1     |        |     |
+|idem    |5.2        |1     |        |     |
+|NADIA   |?          |      |        |     |
+|pguIMP  |0.1.1      |1     |        |     |
+|rmsb    |1.1-3      |1     |        |     |
 
-## New problems (1)
+## New problems (3)
 
-|package |version |error |warning |note      |
-|:-------|:-------|:-----|:-------|:---------|
-|[bipd](problems.md#bipd)|0.3     |1     |        |-1 __+1__ |
+|package    |version |error  |warning |note |
+|:----------|:-------|:------|:-------|:----|
+|[autoReg](problems.md#autoreg)|0.3.5   |__+2__ |        |     |
+|[basecamb](problems.md#basecamb)|1.1.5   |__+1__ |        |     |
+|[parameters](problems.md#parameters)|0.30.0  |__+1__ |        |     |
 

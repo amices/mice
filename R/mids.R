@@ -22,9 +22,10 @@
 #' @param chainMean Calculated field
 #' @param chainVar Calculated field
 #' @param loggedEvents Calculated field
+#' @param chainSeed Calculated field
+#' @param cycleState Calculated field
 #' @param version Calculated field
 #' @param date Calculated field
-#' @param store Calculated field
 #' @return
 #' \code{mids()} returns a \code{mids} object.
 #'
@@ -49,7 +50,7 @@
 #'    \item{\code{predictorMatrix}:}{A numerical matrix of containing
 #'    integers specifying the predictor set.}
 #'    \item{\code{visitSequence}:}{A vector of variable and block names that
-#'     specifies how variables and blocks are visited in one iteration throuh
+#'     specifies how variables and blocks are visited in one iteration through
 #'     the data.}
 #'    \item{\code{formulas}:}{A named list of formula's, or expressions that
 #'    can be converted into formula's by \code{as.formula}. List elements
@@ -59,9 +60,6 @@
 #'    with commands for post-processing.}
 #'    \item{\code{blots}:}{"Block dots". The \code{blots} argument to the \code{mice()}
 #'    function.}
-#'    \item{\code{tasks}:}{A character vector of length \code{length(blocks)}.}
-#'    \item{\code{models}:}{The \code{models} list contains imputation model
-#'    estimates.}
 #'    \item{\code{ignore}:}{A logical vector of length \code{nrow(data)} indicating
 #'    the rows in \code{data} used to build the imputation model. (new in \code{mice 3.12.0})}
 #'    \item{\code{seed}:}{The seed value of the solution.}
@@ -75,24 +73,44 @@
 #'    \item{\code{chainVar}:}{An array with similar structure as
 #'    \code{chainMean}, containing the variance of the imputed values.}
 #'    \item{\code{loggedEvents}:}{A \code{data.frame} with five columns
-#'    containing warnings, corrective tasks, and other inside info.}
+#'    containing warnings, corrective actions, and other inside info.}
+#'    \item{\code{future}:}{If the last iterations ran the chains as futures
+#'    (\code{future = TRUE} in \code{mice()} or \code{mice.mids()}), a list
+#'    with the name of the \pkg{future} plan (\code{plan}), the number of
+#'    processes that ran the chains (\code{workers}), and the process id of
+#'    each chain (\code{pid}); otherwise \code{NULL}.}
+#'    \item{\code{chainSeed}:}{If \code{future = TRUE}, a list with, for
+#'    each chain, the state of its random number stream after the last
+#'    iteration, used by \code{mice.mids()} to continue the chain exactly;
+#'    otherwise \code{NULL}.}
+#'    \item{\code{cycleState}:}{If a block method keeps a state between
+#'    iterations (a method with a \code{cycleState} argument), a named
+#'    list with, for each such block, a list with the state of each chain
+#'    after the last iteration, used by
+#'    \code{mice.mids()} to continue the chain; otherwise \code{NULL}. The
+#'    contents of a state belong to the block method. \code{ibind()} joins
+#'    the states of the chains, and \code{rbind()}, \code{cbind()} and
+#'    \code{filter()} keep them unchanged, so a block method must check
+#'    whether a state still fits the data it gets.}
 #'    \item{\code{version}:}{Version number of \code{mice} package that
 #'    created the object.}
 #'    \item{\code{date}:}{Date at which the object was created.}
-#'    \item{\code{store}:}{A string, indicating the type of mids object.}
 #' }
 #'
 #' @section LoggedEvents:
 #' The \code{loggedEvents} entry is a matrix with five columns containing a
-#' record of automatic removal tasks. It is \code{NULL} is no record was
+#' record of automatic removal actions. It is \code{NULL} is no action was
 #' made.  At initialization the program removes constant variables, and
 #' removes variables to cause collinearity.
-#' During iteration, the program does the following tasks:
+#' During iteration, the program does the following actions:
 #' \itemize{
 #'     \item One or more variables that are linearly dependent are removed
 #' (for categorical data, a 'variable' corresponds to a dummy variable)
 #'     \item  Proportional odds regression imputation that does not converge
 #' and is replaced by \code{polyreg}.
+#'     \item A ridge penalty is added because the predictors are (nearly)
+#' multi-collinear, so that the imputation model can be estimated. See
+#' \code{\link{estimice}} for common causes.
 #' }
 #'
 #' Explanation of elements in \code{loggedEvents}:
@@ -140,8 +158,6 @@
 #'   formulas = list(a = a ~ b, b = b ~ a),
 #'   post = NULL,
 #'   blots = NULL,
-#'   tasks = NULL,
-#'   models = NULL,
 #'   ignore = logical(nrow(data)),
 #'   seed = 123,
 #'   iteration = 1,
@@ -163,11 +179,9 @@ mids <- function(
   predictorMatrix = matrix(),
   visitSequence = character(),
   formulas = list(),
-  calltypes = character(),
+  calltype = character(),
   post = character(),
   blots = list(),
-  tasks = character(),
-  models = new.env(),
   ignore = logical(),
   seed = integer(),
   iteration = integer(),
@@ -183,97 +197,40 @@ mids <- function(
   chainMean = list(),
   chainVar = list(),
   loggedEvents = data.frame(),
+  future = NULL,
+  chainSeed = NULL,
+  cycleState = NULL,
   version = packageVersion("mice"),
-  date = Sys.Date(),
-  store = "impute"
+  date = Sys.Date()
 ) {
-  if (store == "impute") {
-    obj <- list(
-      data = data,
-      imp = imp,
-      m = m,
-      where = where,
-      blocks = blocks,
-      call = call,
-      nmis = nmis,
-      method = method,
-      predictorMatrix = predictorMatrix,
-      visitSequence = visitSequence,
-      formulas = formulas,
-      calltypes = calltypes,
-      post = post,
-      blots = blots,
-      tasks = tasks,
-      ignore = ignore,
-      seed = seed,
-      iteration = iteration,
-      lastSeedValue = lastSeedValue,
-      chainMean = chainMean,
-      chainVar = chainVar,
-      loggedEvents = loggedEvents,
-      version = packageVersion("mice"),
-      date = Sys.Date(),
-      store = store
-    )
-  } else if (store == "train") {
-    obj <- list(
-      data = data,
-      imp = imp,
-      m = m,
-      where = where,
-      blocks = blocks,
-      call = call,
-      nmis = nmis,
-      method = method,
-      predictorMatrix = predictorMatrix,
-      visitSequence = visitSequence,
-      formulas = formulas,
-      calltypes = calltypes,
-      post = post,
-      blots = blots,
-      tasks = tasks,
-      models = export.models.env(models),
-      ignore = ignore,
-      seed = seed,
-      iteration = iteration,
-      lastSeedValue = lastSeedValue,
-      chainMean = chainMean,
-      chainVar = chainVar,
-      loggedEvents = loggedEvents,
-      version = packageVersion("mice"),
-      date = Sys.Date(),
-      store = store
-    )
-  } else if (store == "train_compact") {
-    obj <- list(
-      m = m,
-      blocks = blocks,
-      method = method,
-      blots = blots,
-      visitSequence = visitSequence,
-      iteration = iteration,
-      lastSeedValue = lastSeedValue,
-      tasks = tasks,
-      models = export.models.env(models),
-      store = store,
-      version = packageVersion("mice"),
-      date = Sys.Date(),
-      call = call
-    )
-  } else if (store == "fill") {
-    obj <- list(
-      data = data,
-      imp = imp,
-      m = m,
-      where = where,
-      store = store,
-      version = packageVersion("mice"),
-      date = Sys.Date(),
-      call = call
-    )
-  } else {
-    stop("store must be one of 'impute', 'train', 'train_compact', or 'fill'")
-  }
+  obj <- list(
+    data = data,
+    imp = imp,
+    m = m,
+    where = where,
+    blocks = blocks,
+    call = call,
+    nmis = nmis,
+    method = method,
+    predictorMatrix = predictorMatrix,
+    visitSequence = visitSequence,
+    formulas = formulas,
+    calltype = calltype,
+    post = post,
+    blots = blots,
+    ignore = ignore,
+    seed = seed,
+    iteration = iteration,
+    lastSeedValue = lastSeedValue,
+    chainMean = chainMean,
+    chainVar = chainVar,
+    loggedEvents = loggedEvents,
+    future = future,
+    chainSeed = chainSeed,
+    cycleState = cycleState,
+    version = packageVersion("mice"),
+    date = Sys.Date()
+  )
   class(obj) <- "mids"
   return(obj)
 }
@@ -281,7 +238,7 @@ mids <- function(
 #' Plot the trace lines of the MICE algorithm
 #'
 #' @section Plot:
-#' The \code{plot()} metho plots the trace lines of the MICE algorithm.
+#' The \code{plot()} method plots the trace lines of the MICE algorithm.
 #' The \code{plot} method for a \code{mids} object plots the mean imputed
 #' value per imputation and the mean standard deviation of the imputed
 #' values against the iteration number for each of the $m$ replications.

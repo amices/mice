@@ -268,7 +268,7 @@ ampute <- function(
   }
   if (length(freq) != nrow(patterns)) {
     if (length(freq) > nrow(patterns)) {
-      freq <- freq[seq_along(nrow(patterns))]
+      freq <- freq[seq_len(nrow(patterns))]
     } else {
       freq <- c(freq, rep.int(0.2, nrow(patterns) - length(freq)))
     }
@@ -424,6 +424,15 @@ ampute <- function(
   if (!nrow(odds) %in% c(nrow(patterns), nrow(patterns.new))) {
     stop("The objects patterns and odds are not matching", call. = FALSE)
   }
+  if (nrow(patterns.new) < nrow(patterns)) {
+    row.one <- check.pat[["row.one"]]
+    if (length(type) == nrow(patterns)) {
+      type <- type[-row.one]
+    }
+    if (nrow(odds) == nrow(patterns)) {
+      odds <- odds[-row.one, , drop = FALSE]
+    }
+  }
   #
   # Start using arguments
   # Create empty objects
@@ -498,7 +507,6 @@ ampute <- function(
     }
   }
 
-
   # Create return object
   names(patterns.new) <- names(data)
   names(weights) <- names(data)
@@ -564,19 +572,14 @@ sumscores <- function(P, data, std, weights, patterns) {
 # #missing cells.
 recalculate.prop <- function(prop, n, k, patterns, freq) {
   miss <- prop * n * k # Desired #missing cells
-  # Calculate #cases according prop and #zeros in patterns
-  cases <- vapply(
-    seq_len(nrow(patterns)),
-    function(i) (miss * freq[i]) / length(patterns[i, ][patterns[i, ] == 0]),
-    numeric(1)
-  )
-  if (sum(cases) > n) {
+  cases <- miss / sum(freq * rowSums(patterns == 0))
+  if (cases > n) {
     stop(
       "Proportion of missing cells is too large in combination with the desired number of missing variables",
       call. = FALSE
     )
   } else {
-    prop <- sum(cases) / n
+    prop <- cases / n
   }
   prop
 }

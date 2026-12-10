@@ -6,8 +6,7 @@
 #' different MNAR assumptions on the conclusions.
 #'
 #' @rdname mice.impute.mnar
-#' @aliases mice.impute.mnar.norm mnar.norm
-#'          mice.impute.mnar.logreg mnar.logreg
+#' @aliases mice.impute.mnar.norm mnar.norm mice.impute.mnar.logreg mnar.logreg
 #' @inheritParams mice.impute.pmm
 #' @param ums A string containing the specification of the
 #' unidentifiable part of the imputation model (the *unidentifiable
@@ -44,7 +43,7 @@
 #' blots = list(chl = list(ums = "-3+2*bmi")))}.
 #'
 #' The \code{ums} parameter is required, and might look like this:
-#' \code{"-4+1*Y"}. The \code{ums} specifcation must have the
+#' \code{"-4+1*Y"}. The \code{ums} specification must have the
 #' following characteristics:
 #' \enumerate{
 #' \item{A single term corresponding to the intercept (constant) term,

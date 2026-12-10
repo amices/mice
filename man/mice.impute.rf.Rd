@@ -55,6 +55,21 @@ calls \code{randomForrest()} which implements Breiman's random forest
 algorithm (based on Breiman and Cutler's original Fortran code)
 for classification and regression. See Appendix A.1 of Doove et al.
 (2014) for the definition of the algorithm used.
+
+The \pkg{ranger} and \pkg{literanger} backends are multithreaded. By
+default, \code{mice.impute.rf()} caps their number of threads at
+\code{parallelly::availableCores()}: \pkg{ranger} uses at most its own
+default of 2 threads (or \code{getOption("Ncpus")}), and \pkg{literanger}
+at most all available cores. This respects the limits of schedulers
+such as Slurm and of containers, and gives one thread per chain on the
+workers of \code{mice(..., future = TRUE)}, where
+\code{availableCores()} is 1. The number of threads does not change the
+imputations. To set it yourself, pass \code{num.threads} (\pkg{ranger})
+or \code{n_thread} (\pkg{literanger}), e.g.
+\code{mice(data, method = "rf", num.threads = 4)}. For \pkg{ranger},
+the environment variable \code{R_RANGER_NUM_THREADS} and the option
+\code{ranger.num.threads} are also respected. The number of threads is
+used both to fit the forest and to predict.
 }
 \note{
 An alternative implementation was independently
@@ -92,29 +107,28 @@ Chapman & Hall/CRC. Boca Raton, FL.
 \code{\link[ranger]{ranger}},
 \code{\link[literanger]{train}}
 
-Other univariate imputation functions: 
-\code{\link{mice.impute.cart}()},
-\code{\link{mice.impute.lasso.logreg}()},
-\code{\link{mice.impute.lasso.norm}()},
-\code{\link{mice.impute.lasso.pmm}()},
-\code{\link{mice.impute.lasso.select.logreg}()},
-\code{\link{mice.impute.lasso.select.norm}()},
-\code{\link{mice.impute.lda}()},
-\code{\link{mice.impute.logreg}()},
-\code{\link{mice.impute.logreg.boot}()},
-\code{\link{mice.impute.mean}()},
-\code{\link{mice.impute.midastouch}()},
-\code{\link{mice.impute.mnar.logreg}()},
-\code{\link{mice.impute.mpmm}()},
-\code{\link{mice.impute.norm}()},
-\code{\link{mice.impute.norm.boot}()},
-\code{\link{mice.impute.norm.nob}()},
-\code{\link{mice.impute.norm.predict}()},
-\code{\link{mice.impute.pmm}()},
-\code{\link{mice.impute.polr}()},
-\code{\link{mice.impute.polyreg}()},
-\code{\link{mice.impute.quadratic}()},
-\code{\link{mice.impute.ri}()}
+Other univariate imputation functions:
+\code{\link[=mice.impute.cart]{mice.impute.cart()}},
+\code{\link[=mice.impute.lasso.logreg]{mice.impute.lasso.logreg()}},
+\code{\link[=mice.impute.lasso.norm]{mice.impute.lasso.norm()}},
+\code{\link[=mice.impute.lasso.select.logreg]{mice.impute.lasso.select.logreg()}},
+\code{\link[=mice.impute.lasso.select.norm]{mice.impute.lasso.select.norm()}},
+\code{\link[=mice.impute.lda]{mice.impute.lda()}},
+\code{\link[=mice.impute.logreg]{mice.impute.logreg()}},
+\code{\link[=mice.impute.logreg.boot]{mice.impute.logreg.boot()}},
+\code{\link[=mice.impute.mean]{mice.impute.mean()}},
+\code{\link[=mice.impute.midastouch]{mice.impute.midastouch()}},
+\code{\link[=mice.impute.mnar.logreg]{mice.impute.mnar.logreg()}},
+\code{\link[=mice.impute.mpmm]{mice.impute.mpmm()}},
+\code{\link[=mice.impute.norm]{mice.impute.norm()}},
+\code{\link[=mice.impute.norm.boot]{mice.impute.norm.boot()}},
+\code{\link[=mice.impute.norm.nob]{mice.impute.norm.nob()}},
+\code{\link[=mice.impute.norm.predict]{mice.impute.norm.predict()}},
+\code{\link[=mice.impute.pmm]{mice.impute.pmm()}},
+\code{\link[=mice.impute.polr]{mice.impute.polr()}},
+\code{\link[=mice.impute.polyreg]{mice.impute.polyreg()}},
+\code{\link[=mice.impute.quadratic]{mice.impute.quadratic()}},
+\code{\link[=mice.impute.ri]{mice.impute.ri()}}
 }
 \author{
 Lisa Doove, Stef van Buuren, Elise Dusseldorp, 2012; Patrick Rockenschaub, 2021

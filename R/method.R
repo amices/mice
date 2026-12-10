@@ -2,25 +2,19 @@
 #'
 #' This helper function creates a valid \code{method} vector. The
 #' \code{method} vector is an argument to the \code{mice} function that
-#' specifies the imputation method for each block.
+#' specifies the method for each block.
 #'
-#' A method is assigned to every variable whose type can be imputed,
-#' regardless of whether the current data contain missing values. This is
-#' intentional: the same \code{mice()} setup can be re-used across tasks
-#' (see the \code{tasks} argument). For example, a model trained on complete
-#' data (\code{task = "train"}) retains its method so that it can later be
-#' applied to new data that do have missing values (\code{task = "fill"}).
-#'
-#' Under the default \code{task = "impute"}, variables with nothing to impute
-#' according to the \code{where} matrix receive an empty string \code{""},
-#' preserving the behaviour of earlier versions. Under \code{"train"} and
-#' \code{"fill"} tasks the method is kept regardless of missingness in the
-#' current data.
-#'
-#' To find out which variables have missing values in the current data, use
-#' \code{mids$nmis} after running \code{mice()}, or
-#' \code{colSums(is.na(data))} beforehand.
+#' Every block gets the default method for the type of its variables,
+#' also a block without missing data. \code{mice()} does not call the
+#' method of a block without cells to impute, so the method has no effect
+#' there, except when \code{\link{mice.mids}()} imputes \code{newdata}.
+#' \code{Date}, \code{POSIXct} and \code{difftime} variables get the method
+#' for numeric data. A block with a variable of a type that \code{mice}
+#' cannot impute, such as character, gets the empty method \code{""}.
+#' In mice 3.20.1 and earlier, \code{make.method()} gave the empty method
+#' to blocks without cells to impute.
 #' @inheritParams mice
+#' @param where Not used. Kept for compatibility.
 #' @return Vector of \code{length(blocks)} element with method names
 #' @seealso \code{\link{mice}}
 #' @examples
@@ -30,76 +24,71 @@ make.method <- function(
   data,
   where = make.where(data),
   blocks = make.blocks(data),
-  tasks = NULL,
   defaultMethod = c("pmm", "logreg", "polyreg", "polr")
 ) {
   method <- rep("", length(blocks))
   names(method) <- names(blocks)
   for (j in names(blocks)) {
     yvar <- blocks[[j]]
-    if (length(yvar) == 1L) {
-      y <- data[, yvar]
-      k <- assign.method(y)
-    } else {
-      y <- data[, yvar]
-      def <- sapply(y, assign.method)
-      k <- ifelse(all(diff(def) == 0), k <- def[1], 1)
+    y <- data[, yvar, drop = FALSE]
+    if (!all(vapply(y, is.imputable.type, logical(1)))) {
+      # no method exists for this type, e.g. character
+      next
     }
+    def <- vapply(y, assign.method, numeric(1))
+    k <- if (all(def == def[1L])) def[1L] else 1
     method[j] <- defaultMethod[k]
   }
-  nimp <- nimp(where, blocks)
-
-  # preserve old behaviour that sets method <- "" with impute task
-  names(method) <- names(blocks)
-  if (!is.null(tasks)) {
-    for (j in names(blocks)) {
-      vname <- blocks[[j]]
-      if (nimp[j] == 0L && "impute" == tasks[vname]) method[j] <- ""
-    }
-  }
-
-  support <- c("pmm", "norm", "logreg", "polr", "polyreg")
-  # check whether methods support train and fill tasks
-  for (j in names(blocks)) {
-    vname <- blocks[[j]]
-    for (yname in vname) {
-      mj <- method[j]
-      task <- tasks[yname]
-      if (!is.null(task) && task %in% c("train", "fill") && !mj %in% support) {
-        stop(paste("Method", mj, "lacks support for train and fill tasks."))
-      }
-    }
-  }
-
   method
 }
 
-check.method <- function(method, data, where, blocks, tasks, defaultMethod) {
+# TRUE for the column types that mice can impute: numeric, factor,
+# logical, and the date and time classes, which are imputed as numbers
+is.imputable.type <- function(y) {
+  is.numeric(y) || is.factor(y) || is.logical(y) || is.time(y)
+}
+
+is.time <- function(y) {
+  inherits(y, c("Date", "POSIXct", "difftime"))
+}
+
+# Gives the numbers v the class and attributes of the time vector
+# template, e.g. Date, POSIXct with its time zone, or difftime with its
+# units
+restore.time <- function(v, template) {
+  a <- attributes(template)
+  a <- a[intersect(names(a), c("class", "tzone", "units"))]
+  v <- as.numeric(v)
+  attributes(v) <- a
+  v
+}
+
+
+check.method <- function(method, data, where, blocks, defaultMethod) {
   if (is.null(method)) {
     return(make.method(
       data = data,
       where = where,
       blocks = blocks,
-      tasks = tasks,
       defaultMethod = defaultMethod
     ))
   }
   nimp <- nimp(where, blocks)
 
-  # expand user's imputation method to all visited blocks
+  # expand user's imputation method to all visited columns
   # single string supplied by user (implicit assumption of two columns)
-  if (length(method) == 1L) {
+  if (length(method) == 1) {
     if (is.passive(method)) {
-      stop("Cannot have a passive imputation method for every block.")
+      stop("Cannot have a passive imputation method for every column.")
     }
     method <- rep(method, length(blocks))
-    names(method) <- names(blocks)
-
-    # preserve old behaviour that sets method <- "" with impute task
-    for (j in names(blocks)) {
-      vname <- blocks[[j]]
-      if (nimp[j] == 0L && "impute" == tasks[vname]) method[j] <- ""
-    }
+    # no method exists for some types, e.g. character
+    imputable <- vapply(
+      blocks,
+      function(b) all(vapply(data[, b, drop = FALSE], is.imputable.type, logical(1))),
+      logical(1)
+    )
+    method[!imputable] <- ""
   }
 
   # check the length of the argument
@@ -132,8 +121,30 @@ check.method <- function(method, data, where, blocks, tasks, defaultMethod) {
     if (length(method[active.check]) == 0) fullNames <- character(0)
   }
 
-  # type checks on built-in imputation methods
+  # stop early if an active imputation method does not exist
+  active <- unique(method[which(active.check & !is.na(method))])
+  found <- vapply(
+    active,
+    function(a) exists(paste0("mice.impute.", a), mode = "function"),
+    logical(1)
+  )
+  if (!all(found)) {
+    stop(
+      "Imputation method(s) not found: ",
+      paste0("'", active[!found], "'", collapse = ", "),
+      ". There is no function ",
+      paste0("mice.impute.", active[!found], "()", collapse = ", "),
+      ". Check the spelling, or load the package that provides it.",
+      call. = FALSE
+    )
+  }
+
+  # type checks on built-in imputation methods, for the blocks with cells
+  # to impute (the method of other blocks is not called)
   for (j in names(blocks)) {
+    if (nimp[[j]] == 0L) {
+      next
+    }
     vname <- blocks[[j]]
     y <- data[, vname, drop = FALSE]
     mj <- method[j]
@@ -205,46 +216,27 @@ check.method <- function(method, data, where, blocks, tasks, defaultMethod) {
       )
     }
   }
-
   unlist(method)
 }
 
-overwrite.method <- function(method, blocks, tasks, models) {
-  # for fill tasks, overwrite method with stored model method
-  if (length(models) == 0L) {
-    return(method)
-  }
-  for (h in names(method)) {
-    for (varname in blocks[[h]]) {
-      if (tasks[varname] %in% c("fill")) {
-        newmethod <- models[[varname]]$`1`$setup$method
-        if (is.null(newmethod)) {
-          next
-        }
-        method[h] <- newmethod
-      }
-    }
-  }
-  return(method)
-}
 
 # assign methods based on type,
 # use method 1 if there is no single method within the block
 assign.method <- function(y) {
   if (is.numeric(y)) {
-    return(1L)
+    return(1)
+  }
+  if (nlevels(y) == 2) {
+    return(2)
+  }
+  if (is.ordered(y) && nlevels(y) > 2) {
+    return(4)
+  }
+  if (nlevels(y) > 2) {
+    return(3)
   }
   if (is.logical(y)) {
-    return(2L)
+    return(2)
   }
-  if (is.ordered(y) && nlevels(y) > 2L) {
-    return(4L)
-  }
-  if (nlevels(y) == 2L) {
-    return(2L)
-  }
-  if (nlevels(y) > 2L) {
-    return(3L)
-  }
-  return(1L)
+  1
 }

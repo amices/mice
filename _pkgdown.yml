@@ -1,11 +1,17 @@
 title: mice
 url: https://amices.org/mice/
-development:
-  mode: auto
 template:
   bootstrap: 5
+  math-rendering: mathjax
   params:
     bootswatch: lumen
+authors:
+  footer:
+    roles: [cre]
+    text: "Maintained by"
+  sidebar:
+    roles: [cre, aut]
+    after: "With many [contributors](authors.html)."
 reference:
 - title: Main imputation functions
   desc: |
@@ -40,23 +46,20 @@ reference:
   desc: |
     Specification of the imputation models can be made more convenient using the following set of helpers.
   contents:
-  - coerce.newdata
   - construct.blocks
   - make.blocks
   - make.blots
-  - make.calltypes
   - make.formulas
   - make.method
-  - make.newdata
+  - make.calltype
   - make.post
   - make.predictorMatrix
-  - make.tasks
   - make.visitSequence
   - make.where
   - name.blocks
   - name.formulas
   - quickpred
-  - scan.newdata
+  - ifdo
   - squeeze
 - title: Plots comparing observed to imputed/amputed data
   desc: |
@@ -129,15 +132,10 @@ reference:
   desc: |
     Several functions are dedicated to common low-level operations to generate the imputations:
   contents:
-  - correlar
   - estimice
-  - larspred
   - norm.draw
-  - quantify
-  - record.event
-  - trim.data
-  - unquantify
   - .norm.draw
+  - .pmm.match
 - title: Multivariate amputation
   desc: |
     Amputation is the inverse of imputation, starting with a complete dataset, and creating missing data pattern according to the posited missing data mechanism. Amputation is useful for simulation studies.
@@ -185,9 +183,13 @@ reference:
   - supports.transparent
   - version
 articles:
-- title: General
-  navbar: ~
-  contents:
-  - overview
-  - oldfriends
-  - developer-notes-complete
+  - title: General
+    navbar: ~
+    contents:
+    - overview
+    - parallel
+    - parallel-benchmark
+    - newdata
+    - random-effects-2l-bin
+    - predictor-codes
+    - smc

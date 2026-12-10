@@ -20,7 +20,7 @@
 #' [set.seed()]) to minimize Monte Carlo error and ensure reproducibility.
 #' @param use_chisq Atomic integer, indicating the minimum number of cases
 #' within a group *k* that triggers the use of asymptotic Chi-square
-#' distribution instead of the emprical distribution in the Neyman uniformity
+#' distribution instead of the empirical distribution in the Neyman uniformity
 #' test, which is performed as part of Hawkins' test.
 #' @param alpha Atomic numeric, indicating the significance level of tests.
 #' @details Three types of missingness have been distinguished in the literature
@@ -34,7 +34,7 @@
 #' Jamshidian and Jalal's non-parametric MCAR test assumes that the missing data
 #' are either MCAR or MAR, and tests whether the missingness is independent of
 #' the observed values. If so, the covariance matrices of the imputed data will
-#' be equal accross groups with different patterns of missingness. This test
+#' be equal across groups with different patterns of missingness. This test
 #' consists of the following procedure:
 #' \enumerate{
 #'   \item Data are imputed.
@@ -61,7 +61,7 @@
 #' MCAR from MNAR, so a non-significant result does not rule out MNAR.
 #'
 #' This is a re-implementation of the function `TestMCARNormality`, which was
-#' originally published in the R-packgage `MissMech`, which has been removed
+#' originally published in the R package `MissMech`, which has been removed
 #' from CRAN. This new implementation is faster, as its backend is written in
 #' C++. It also enhances the functionality of the original:
 #' \itemize{
@@ -104,6 +104,7 @@
 #' md.pattern(nhanes)
 #' @export
 #' @importFrom stats cov pchisq spline
+#' @importFrom utils capture.output
 #' @md
 mcar <- function(
   x,
@@ -147,7 +148,7 @@ mcar.data.frame <- function(
       alpha = alpha,
       method = method,
       md.pattern = NULL,
-      removed_rows = NULL,
+      removed_rows = rep(FALSE, nrow(x)),
       removed_patterns = NULL
     )
   if (inherits(imputed, "mids")) {
@@ -194,16 +195,20 @@ mcar.data.frame <- function(
   }
   newdata <- x
   missings <- is.na(x)
-  pats <- mice::md.pattern(x, plot = FALSE)
+  utils::capture.output({
+    pats <- mice::md.pattern(x, plot = FALSE)
+  })
   if (nrow(pats) < 4L) {
     stop("Two or more missing data patterns are required.")
   }
+
   remove_pats <- as.numeric(rownames(pats))[-nrow(pats)] <= min_n
+  pats <- pats[-nrow(pats), colnames(missings)]
+  idmiss <- do.call(paste, as.data.frame(missings))
+  idpats <- do.call(paste, as.data.frame(pats == 0))
+
   if (any(remove_pats)) {
     out$removed_patterns <- pats[which(remove_pats), ]
-    pats <- pats[-nrow(pats), colnames(missings)]
-    idmiss <- do.call(paste, as.data.frame(missings))
-    idpats <- do.call(paste, as.data.frame(pats == 0))
     remove_these <- idmiss %in% idpats[remove_pats]
     if (all(remove_these)) {
       stop(
@@ -222,7 +227,9 @@ mcar.data.frame <- function(
       drop = FALSE
     )
     missings <- is.na(newdata)
-    pats <- mice::md.pattern(newdata, plot = FALSE)
+    utils::capture.output({
+      pats <- mice::md.pattern(newdata, plot = FALSE)
+    })
   }
   class(pats) <- c("md.pattern", class(pats))
   out$md.pattern <- pats

@@ -19,7 +19,7 @@ parlmice(
 \item{data}{A data frame or matrix containing the incomplete data. Similar to
 the first argument of \code{\link{mice}}.}
 
-\item{m}{The number of desired imputated datasets. By default $m=5$ as with \code{mice}}
+\item{m}{The number of desired imputed datasets. By default $m=5$ as with \code{mice}}
 
 \item{seed}{A scalar to be used as the seed value for the mice algorithm within
 each parallel stream. Please note that the imputations will be the same for all
@@ -44,13 +44,10 @@ generally benefit from much faster cluster computation if \code{type} is set to 
 A mids object as defined by \code{\link{mids-class}}
 }
 \description{
-\strong{Deprecated}: This function is deprecated as of \verb{mice 3.18.0}. Use
-\code{mice(..., parallel = TRUE)} instead, which integrates parallel
-functionality natively using the \pkg{future} framework.
-
 This function is included for backward compatibility. The function
-was superseded by \code{\link{futuremice}}, which is also deprecated.
-
+is superseded by \code{\link{futuremice}}.
+}
+\details{
 This function relies on package \code{\link{parallel}}, which is a base
 package for R versions 2.14.0 and later. We have chosen to use parallel function
 \code{parLapply} to allow the use of \code{parlmice} on Mac, Linux and Windows

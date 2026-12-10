@@ -23,7 +23,9 @@ indicates locations in \code{y} for which imputations are created.}
 
 \item{quad.outcome}{The name of the outcome in the quadratic analysis as a
 character string. For example, if the substantive model of interest is
-\code{y ~ x + xx}, then \code{"y"} would be the \code{quad.outcome}}
+\code{y ~ x + xx}, then \code{"y"} would be the \code{quad.outcome}.
+The outcome must be numeric, and must be a predictor of the variable that
+is imputed.}
 
 \item{...}{Other named arguments.}
 }
@@ -48,6 +50,13 @@ et al (2012) for more details. The method ensures that 1) the imputed data
 for \eqn{Y} and \eqn{Y^2} are mutually consistent, and 2) that provides unbiased
 estimates of the regression weights in a complete-data linear regression that
 use both \eqn{Y} and \eqn{Y^2}.
+
+The method assumes a linear regression of the outcome on \eqn{Y} and
+\eqn{Y^2}. It is not suited for a binary or categorical outcome, for
+example in a logistic regression with a quadratic term, also not if the
+outcome is coded as 0/1. For such models, consider
+substantive-model-compatible imputation, e.g. with the \pkg{smcfcs}
+package.
 }
 \note{
 There are two situations to consider. If only the linear term \code{Y}
@@ -100,29 +109,28 @@ Chapman & Hall/CRC. Boca Raton, FL.
 Vink, G., van Buuren, S. (2013). Multiple Imputation of Squared Terms.
 \emph{Sociological Methods & Research}, 42:598-607.
 
-Other univariate imputation functions: 
-\code{\link{mice.impute.cart}()},
-\code{\link{mice.impute.lasso.logreg}()},
-\code{\link{mice.impute.lasso.norm}()},
-\code{\link{mice.impute.lasso.pmm}()},
-\code{\link{mice.impute.lasso.select.logreg}()},
-\code{\link{mice.impute.lasso.select.norm}()},
-\code{\link{mice.impute.lda}()},
-\code{\link{mice.impute.logreg}()},
-\code{\link{mice.impute.logreg.boot}()},
-\code{\link{mice.impute.mean}()},
-\code{\link{mice.impute.midastouch}()},
-\code{\link{mice.impute.mnar.logreg}()},
-\code{\link{mice.impute.mpmm}()},
-\code{\link{mice.impute.norm}()},
-\code{\link{mice.impute.norm.boot}()},
-\code{\link{mice.impute.norm.nob}()},
-\code{\link{mice.impute.norm.predict}()},
-\code{\link{mice.impute.pmm}()},
-\code{\link{mice.impute.polr}()},
-\code{\link{mice.impute.polyreg}()},
-\code{\link{mice.impute.rf}()},
-\code{\link{mice.impute.ri}()}
+Other univariate imputation functions:
+\code{\link[=mice.impute.cart]{mice.impute.cart()}},
+\code{\link[=mice.impute.lasso.logreg]{mice.impute.lasso.logreg()}},
+\code{\link[=mice.impute.lasso.norm]{mice.impute.lasso.norm()}},
+\code{\link[=mice.impute.lasso.select.logreg]{mice.impute.lasso.select.logreg()}},
+\code{\link[=mice.impute.lasso.select.norm]{mice.impute.lasso.select.norm()}},
+\code{\link[=mice.impute.lda]{mice.impute.lda()}},
+\code{\link[=mice.impute.logreg]{mice.impute.logreg()}},
+\code{\link[=mice.impute.logreg.boot]{mice.impute.logreg.boot()}},
+\code{\link[=mice.impute.mean]{mice.impute.mean()}},
+\code{\link[=mice.impute.midastouch]{mice.impute.midastouch()}},
+\code{\link[=mice.impute.mnar.logreg]{mice.impute.mnar.logreg()}},
+\code{\link[=mice.impute.mpmm]{mice.impute.mpmm()}},
+\code{\link[=mice.impute.norm]{mice.impute.norm()}},
+\code{\link[=mice.impute.norm.boot]{mice.impute.norm.boot()}},
+\code{\link[=mice.impute.norm.nob]{mice.impute.norm.nob()}},
+\code{\link[=mice.impute.norm.predict]{mice.impute.norm.predict()}},
+\code{\link[=mice.impute.pmm]{mice.impute.pmm()}},
+\code{\link[=mice.impute.polr]{mice.impute.polr()}},
+\code{\link[=mice.impute.polyreg]{mice.impute.polyreg()}},
+\code{\link[=mice.impute.rf]{mice.impute.rf()}},
+\code{\link[=mice.impute.ri]{mice.impute.ri()}}
 }
 \author{
 Mingyang Cai and Gerko Vink

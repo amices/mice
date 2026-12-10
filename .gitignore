@@ -6,6 +6,10 @@ mice.Rproj
 inst/doc
 *_cache
 script
-docs/
-vignettes/*.html
+
 /.quarto/
+docs/**/*.md
+scratch/
+Rplots.pdf
+tests/testthat/_problems/
+tests/testthat/testthat-problems.rds

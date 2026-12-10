@@ -9,7 +9,9 @@ cbind.mids <- function(x, y = NULL, ...) {
     return(x)
   }
   n <- nrow(x$data)
-  if (length(y) == 1L) {
+  # recycle a single value, but not a data frame or list with one column,
+  # whose length is also 1 (#816)
+  if (is.atomic(y) && is.null(dim(y)) && length(y) == 1L) {
     y <- rep(y, n)
   }
   if (length(y) == 0L && length(dots) > 0L) {
@@ -20,6 +22,8 @@ cbind.mids <- function(x, y = NULL, ...) {
     y <- cbind.data.frame(y, dots)
   }
 
+  # Call is a vector, with first argument the mice statement
+  # and second argument the call to cbind.mids.
   call <- c(x$call, call)
 
   if (nrow(y) != nrow(x$data)) {
@@ -32,43 +36,50 @@ cbind.mids <- function(x, y = NULL, ...) {
   varnames <- make.unique(colnames(data))
   colnames(data) <- varnames
 
+  # where argument
   where <- cbind(x$where, matrix(FALSE, nrow = nrow(x$where), ncol = ncol(y)))
   colnames(where) <- varnames
 
+  # blocks: no renaming needed because all block definition will
+  # refer to varnames[1:ncol(x$data)] only, and are hence unique
+  # but we do need to rename duplicate block names
   yblocks <- vector("list", length = ncol(y))
   blocks <- c(x$blocks, yblocks)
   xynames <- c(names(x$blocks), colnames(y))
   blocknames <- make.unique(xynames)
   names(blocknames) <- xynames
   names(blocks) <- blocknames
-  calltypes <- c(x$calltypes, rep("pred", ncol(y)))
-  names(calltypes) <- blocknames
+  calltype <- c(x$calltype, rep("pred", ncol(y)))
+  names(calltype) <- blocknames
 
   m <- x$m
 
+  # count the number of missing data in y
   nmis <- c(x$nmis, colSums(is.na(y)))
   names(nmis) <- varnames
 
+  # imp: original data of y will be copied into the multiple imputed dataset,
+  # including the missing values of y.
   r <- (!is.na(y))
   f <- function(j) {
-    mtx <- matrix(
+    m <- matrix(
       NA,
       nrow = sum(!r[, j]),
       ncol = x$m,
       dimnames = list(row.names(y)[!r[, j]], seq_len(m))
     )
-    as.data.frame(mtx)
+    as.data.frame(m)
   }
-  imp_y <- lapply(seq_len(ncol(y)), f)
-
-  imp <- vector("list", length(varnames))
+  imp <- lapply(seq_len(ncol(y)), f)
+  imp <- c(x$imp, imp)
   names(imp) <- varnames
-  imp[names(x$imp)] <- x$imp
-  imp[names(imp_y)] <- imp_y
 
+  # The imputation method for (columns in) y will be set to ''.
   method <- c(x$method, rep.int("", ncol(y)))
   names(method) <- blocknames
 
+  # The variable(s) in y are included in the predictorMatrix.
+  # y is not used as predictor as well as not imputed.
   predictorMatrix <- rbind(
     x$predictorMatrix,
     matrix(0, ncol = ncol(x$predictorMatrix), nrow = ncol(y))
@@ -85,12 +96,10 @@ cbind.mids <- function(x, y = NULL, ...) {
   post <- c(x$post, rep.int("", ncol(y)))
   names(post) <- varnames
   blots <- x$blots
-  tasks <- c(x$tasks, "impute")
-  names(tasks) <- c(names(x$tasks), tail(varnames, 1L))
-  models <- x$models
-  store <- x$store
   ignore <- x$ignore
 
+  # seed, lastSeedValue, number of iterations, chainMean and chainVar
+  # is taken as in mids object x.
   seed <- x$seed
   lastSeedValue <- x$lastSeedValue
   iteration <- x$iteration
@@ -99,6 +108,7 @@ cbind.mids <- function(x, y = NULL, ...) {
 
   loggedEvents <- x$loggedEvents
 
+  ## save, and return
   midsobj <- mids(
     data = data,
     imp = imp,
@@ -111,19 +121,19 @@ cbind.mids <- function(x, y = NULL, ...) {
     predictorMatrix = predictorMatrix,
     visitSequence = visitSequence,
     formulas = formulas,
-    calltypes = calltypes,
+    calltype = calltype,
     post = post,
     blots = blots,
-    tasks = tasks,
-    models = models,
-    store = store,
     ignore = ignore,
     seed = seed,
     iteration = iteration,
     lastSeedValue = lastSeedValue,
     chainMean = chainMean,
     chainVar = chainVar,
-    loggedEvents = loggedEvents
+    loggedEvents = loggedEvents,
+    future = x$future,
+    chainSeed = x$chainSeed,
+    cycleState = x$cycleState
   )
   return(midsobj)
 }
@@ -172,8 +182,8 @@ cbind.mids.mids <- function(x, y, call) {
   blocknames <- make.unique(xynames)
   names(blocknames) <- xynames
   names(blocks) <- blocknames
-  calltypes <- c(x$calltypes, y$calltypes)
-  names(calltypes) <- blocknames
+  calltype <- c(x$calltype, y$calltype)
+  names(calltype) <- blocknames
 
   m <- x$m
   nmis <- c(x$nmis, y$nmis)
@@ -224,30 +234,6 @@ cbind.mids.mids <- function(x, y, call) {
   names(post) <- varnames
   blots <- c(x$blots, y$blots)
   names(blots) <- blocknames
-  tasks <- c(x$tasks, y$tasks)
-  # FIXME: Assumes combined task names yields unique names as in colnames(data)
-  names(tasks) <- make.unique(c(names(x$tasks), names(y$tasks)))
-
-  # Function to copy all objects from one environment to another
-  merge_envs <- function(target_env, source_env) {
-    for (name in ls(source_env, all.names = TRUE)) {
-      assign(name, get(name, envir = source_env), envir = target_env)
-    }
-    return(target_env)
-  }
-  if (!is.null(x$models) && !is.null(y$models)) {
-    models <- merge_envs(x$models, y$models)
-  } else if (!is.null(x$models)) {
-    models <- x$models
-  } else if (!is.null(y$models)) {
-    models <- y$models
-  } else {
-    models <- NULL
-  }
-  store <- x$store
-  if (y$store != store) {
-    store <- "train"
-  }
   ignore <- x$ignore
 
   # For the elements seed, lastSeedValue and iteration the values
@@ -321,19 +307,19 @@ cbind.mids.mids <- function(x, y, call) {
     predictorMatrix = predictorMatrix,
     visitSequence = visitSequence,
     formulas = formulas,
-    calltypes = calltypes,
+    calltype = calltype,
     post = post,
     blots = blots,
-    tasks = tasks,
-    models = models,
-    store = store,
     ignore = ignore,
     seed = seed,
     iteration = iteration,
     lastSeedValue = lastSeedValue,
     chainMean = chainMean,
     chainVar = chainVar,
-    loggedEvents = loggedEvents
+    loggedEvents = loggedEvents,
+    future = x$future,
+    chainSeed = x$chainSeed,
+    cycleState = x$cycleState
   )
   return(midsobj)
 }

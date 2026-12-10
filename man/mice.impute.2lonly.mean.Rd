@@ -49,7 +49,7 @@ class, and the function just provides a quick fix for any
 missing \code{y} by filling in the class mean.
 
 For factor variables, \code{mice.impute.2lonly.mean()} imputes the
-most frequently occuring category within the class.
+most frequently occurring category within the class.
 
 If there are no observed \code{y} in the class, all entries of the
 class are set to \code{NA}. Note that this may produce problems
@@ -65,9 +65,9 @@ Van Buuren, S. (2018).
 Boca Raton, FL.: Chapman & Hall/CRC Press.
 }
 \seealso{
-Other univariate-2lonly: 
-\code{\link{mice.impute.2lonly.norm}()},
-\code{\link{mice.impute.2lonly.pmm}()}
+Other univariate-2lonly:
+\code{\link[=mice.impute.2lonly.norm]{mice.impute.2lonly.norm()}},
+\code{\link[=mice.impute.2lonly.pmm]{mice.impute.2lonly.pmm()}}
 }
 \author{
 Gerko Vink, Stef van Buuren, 2019

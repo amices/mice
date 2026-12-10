@@ -99,7 +99,7 @@ ibind <- function(x, y) {
     predictorMatrix = x$predictorMatrix,
     visitSequence = visitSequence,
     formulas = x$formulas,
-    calltypes = x$calltypes,
+    calltype = x$calltype,
     post = x$post,
     blots = x$blots,
     ignore = x$ignore,
@@ -108,7 +108,28 @@ ibind <- function(x, y) {
     lastSeedValue = x$lastSeedValue,
     chainMean = chainMean,
     chainVar = chainVar,
-    loggedEvents = x$loggedEvents
+    loggedEvents = x$loggedEvents,
+    future = combine.future(x$future, y$future),
+    chainSeed = if (!is.null(x$chainSeed) && !is.null(y$chainSeed)) {
+      c(x$chainSeed, y$chainSeed)
+    },
+    cycleState = combine.cycleState(x, y)
   )
   return(midsobj)
+}
+
+
+# Joins the states of the block methods of the chains of x and y. A block
+# without a state in one of them gets empty states for its chains.
+combine.cycleState <- function(x, y) {
+  hs <- union(names(x$cycleState), names(y$cycleState))
+  if (length(hs) == 0L) {
+    return(NULL)
+  }
+  pad <- function(s, m) if (length(s) == m) s else vector("list", m)
+  out <- list()
+  for (h in hs) {
+    out[[h]] <- c(pad(x$cycleState[[h]], x$m), pad(y$cycleState[[h]], y$m))
+  }
+  out
 }

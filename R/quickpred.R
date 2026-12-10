@@ -34,6 +34,12 @@
 #' relatively small. Using a square matrix extends the idea to the columns, so
 #' that one can also apply cellwise thresholds.
 #'
+#' Variables without missing data get their predictors in the same way, from
+#' the correlations among the data. Their rows are not used unless the
+#' \code{where} argument of \code{\link{mice}()} asks to impute observed
+#' values. Earlier versions set these rows to zero, so that such variables
+#' were then imputed without any predictor.
+#'
 #' @note \code{quickpred()} uses \code{\link[base]{data.matrix}} to convert
 #' factors to numbers through their internal codes. Especially for unordered
 #' factors the resulting quantification may not make sense.
@@ -54,9 +60,8 @@
 #' @param method A string specifying the type of correlation. Use
 #' \code{'pearson'} (default), \code{'kendall'} or \code{'spearman'}. Can be
 #' abbreviated.
-#' @param ... Not used.
 #' @return A square binary matrix of size \code{ncol(data)}.
-#' @author Stef van Buuren, Aug 2009, 2024
+#' @author Stef van Buuren, Aug 2009
 #' @seealso \code{\link{mice}}, \code{\link[=mids-class]{mids}}
 #' @references van Buuren, S., Boshuizen, H.C., Knook, D.L. (1999) Multiple
 #' imputation of missing blood pressure covariates in survival analysis.
@@ -92,8 +97,7 @@ quickpred <- function(
   minpuc = 0,
   include = "",
   exclude = "",
-  method = "pearson",
-  ...
+  method = "pearson"
 ) {
   data <- check.dataform(data)
 
@@ -139,7 +143,6 @@ quickpred <- function(
 
   # some final processing
   diag(predictorMatrix) <- 0
-  predictorMatrix[colSums(!r) == 0, ] <- 0
 
   predictorMatrix
 }

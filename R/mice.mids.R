@@ -20,15 +20,42 @@
 #' generator is saved with the \code{mids} object. This ensures that the
 #' imputations are reproducible.
 #'
+#' By default, \code{mice.mids()} continues in the same way as the object
+#' was created: an object made with \code{future = TRUE} continues as
+#' futures on the current plan, and other objects continue with the classic
+#' sequential sampler. In both cases, the result is identical to that of a
+#' single call with all iterations. For an object made with
+#' \code{future = TRUE}, this works because the object stores the state of
+#' the random number stream of each chain (\code{chainSeed}).
+#'
+#' It is possible to switch: \code{future = TRUE} continues a sequential
+#' object as futures, and \code{future = FALSE} continues a future object
+#' with the classic sampler, e.g. to see the iteration history or to debug
+#' an imputation method. The result is reproducible, but differs from a
+#' single call with all iterations, as the random numbers come from
+#' different streams.
+#'
 #' @param obj An object of class \code{mids}, typically produces by a previous
 #' call to \code{mice()} or \code{mice.mids()}
 #' @param newdata An optional \code{data.frame} for which multiple imputations
-#' are generated according to the model in \code{obj}.
+#' are generated according to the model in \code{obj}. The imputation
+#' methods are taken from \code{obj}. A variable without missing values in
+#' the training data has method \code{""} in \code{obj}. If \code{newdata}
+#' has missing values in such a variable, \code{mice.mids()} assigns the
+#' default method for its type (see \code{\link{make.method}()}), and says
+#' so in a message. A method \code{""} that the user set for a variable
+#' with missing training data is kept, so these values stay \code{NA}.
 #' @param maxit The number of additional Gibbs sampling iterations. The
 #' default is 1.
-#' @param printFlag A Boolean flag. If \code{TRUE}, diagnostic information
-#' during the Gibbs sampling iterations will be written to the command window.
-#' The default is \code{TRUE}.
+#' @param print Logical. If \code{TRUE} (default), diagnostic information
+#' during the Gibbs sampling iterations is written to the console. See
+#' \code{\link{mice}()}.
+#' @param printFlag Legacy name of \code{print}, kept for backward
+#' compatibility. If given, it takes precedence over \code{print}.
+#' @param future Logical. If \code{TRUE}, the chains are run as futures on
+#' the current \pkg{future} plan, as in \code{mice(future = TRUE)}. The
+#' default continues in the mode in which \code{obj} was created. See
+#' Details.
 #' @param \dots Named arguments that are passed down to the univariate imputation
 #' functions.
 #' @return \code{mice.mids} returns an object of class \code{"mids"}.
@@ -45,12 +72,34 @@
 #'
 #' # verification
 #' identical(imp$imp, imp2$imp)
+#'
+#' \dontrun{
+#' # the same holds for chains run as futures
+#' future::plan(future::multisession, workers = 2)
+#' imp1 <- mice(nhanes, maxit = 1, seed = 123, future = TRUE)
+#' imp2 <- mice.mids(imp1)
+#' imp <- mice(nhanes, maxit = 2, seed = 123, future = TRUE)
+#' identical(imp$imp, imp2$imp)
+#' future::plan(future::sequential)
+#' }
 #' #
 #' @export
-mice.mids <- function(obj, newdata = NULL, maxit = 1, printFlag = getOption("mice.printFlag", TRUE), ...) {
+mice.mids <- function(
+  obj,
+  newdata = NULL,
+  maxit = 1,
+  print = getOption("mice.print", getOption("mice.printFlag", TRUE)),
+  future = !is.null(obj$future) || isTRUE(obj$parallel),
+  ...,
+  printFlag = print
+) {
   if (!is.mids(obj)) {
     stop("Object should be of type mids.")
   }
+  check.removed(future, ...)
+  future <- isTRUE(future)
+  # objects from mice 3.19.13 and 3.19.14 store a logical field parallel
+  was.future <- !is.null(obj$future) || isTRUE(obj$parallel)
 
   # Set seed to last seed after previous imputation
   assign(".Random.seed", obj$lastSeedValue, pos = 1)
@@ -64,9 +113,12 @@ mice.mids <- function(obj, newdata = NULL, maxit = 1, printFlag = getOption("mic
     }
 
     newdata <- check.newdata(newdata, obj$data)
+    obj <- fill.method.newdata(obj, newdata)
     imp.newdata <- mice(
       newdata,
       m = obj$m,
+      blocks = obj$blocks,
+      method = obj$method,
       maxit = 0,
       remove.collinear = FALSE,
       remove.constant = FALSE
@@ -90,7 +142,7 @@ mice.mids <- function(obj, newdata = NULL, maxit = 1, printFlag = getOption("mic
   }
 
   loggedEvents <- obj$loggedEvents
-  state <- list(
+  .mice.state <- list(
     it = 0,
     im = 0,
     co = 0,
@@ -125,61 +177,75 @@ mice.mids <- function(obj, newdata = NULL, maxit = 1, printFlag = getOption("mic
   sumIt <- obj$iteration + maxit
   from <- obj$iteration + 1
   to <- from + maxit - 1
-  q <- sampler(
-    obj$data,
-    obj$m,
-    obj$ignore,
-    where,
-    imp,
-    blocks,
-    obj$method,
-    obj$visitSequence,
-    obj$predictorMatrix,
-    obj$formulas,
-    obj$calltypes,
-    obj$blots,
-    obj$tasks,
-    obj$models,
-    obj$post,
-    c(from, to),
-    printFlag,
-    ...
+  progress <- make.progress(obj$m * maxit)
+  # continue the random number streams of the chains, if available
+  chain.seed <- NULL
+  if (future) {
+    check.future()
+    if (was.future && length(obj$chainSeed) == obj$m) {
+      chain.seed <- obj$chainSeed
+    }
+  }
+  # sampler() looks up .mice.state in its caller, so it is called directly
+  sampler.fun <- if (future) {
+    function(...) sampler.future(..., chain.seed = chain.seed)
+  } else {
+    sampler
+  }
+  q <- sampler.fun(
+    data = obj$data,
+    m = obj$m,
+    ignore = obj$ignore,
+    where = where,
+    imp = imp,
+    blocks = blocks,
+    method = obj$method,
+    visitSequence = obj$visitSequence,
+    predictorMatrix = obj$predictorMatrix,
+    formulas = obj$formulas,
+    calltype = obj$calltype,
+    blots = obj$blots,
+    post = obj$post,
+    fromto = c(from, to),
+    printFlag = printFlag,
+    ...,
+    progress = progress,
+    cycle.states = obj$cycleState
   )
 
   imp <- q$imp
 
   ## combine with previous chainMean and chainVar
-  vnames <- unique(unlist(obj$blocks))
-  nvis <- length(vnames)
+  # the rows are the columns of the data, as in mice(); match them by name
   if (!is.null(obj$chainMean)) {
-    chainMean <- chainVar <- array(
-      0,
-      dim = c(nvis, to, obj$m),
-      dimnames = list(
-        vnames,
-        seq_len(to),
-        paste("Chain", seq_len(obj$m))
-      )
-    )
-    for (j in seq_len(nvis)) {
-      if (obj$iteration == 0) {
-        chainMean[j, , ] <- q$chainMean[j, , ]
-        chainVar[j, , ] <- q$chainVar[j, , ]
-      } else {
-        chainMean[j, seq_len(obj$iteration), ] <- obj$chainMean[j, , ]
-        chainVar[j, seq_len(obj$iteration), ] <- obj$chainVar[j, , ]
-        chainMean[j, from:to, ] <- q$chainMean[j, , ]
-        chainVar[j, from:to, ] <- q$chainVar[j, , ]
-      }
+    vnames <- rownames(q$chainMean)
+    chainMean <- chainVar <- initialize.chain(vnames, to, obj$m)
+    if (obj$iteration > 0) {
+      old <- intersect(vnames, rownames(obj$chainMean))
+      chainMean[old, seq_len(obj$iteration), ] <-
+        obj$chainMean[old, , , drop = FALSE]
+      chainVar[old, seq_len(obj$iteration), ] <-
+        obj$chainVar[old, , , drop = FALSE]
     }
+    chainMean[, from:to, ] <- q$chainMean
+    chainVar[, from:to, ] <- q$chainVar
   } else {
     chainMean <- chainVar <- NULL
   }
 
-  if (!state$log) {
+  # append events logged by the chains
+  if (future && !is.null(q$loggedEvents)) {
+    if (.mice.state$log) {
+      loggedEvents <- rbind(loggedEvents, q$loggedEvents)
+    } else {
+      loggedEvents <- q$loggedEvents
+    }
+    .mice.state$log <- TRUE
+  }
+  if (!.mice.state$log) {
     loggedEvents <- NULL
   }
-  if (state$log) {
+  if (.mice.state$log) {
     row.names(loggedEvents) <- seq_len(nrow(loggedEvents))
   }
 
@@ -196,11 +262,9 @@ mice.mids <- function(obj, newdata = NULL, maxit = 1, printFlag = getOption("mic
     predictorMatrix = obj$predictorMatrix,
     visitSequence = obj$visitSequence,
     formulas = obj$formulas,
-    calltypes = obj$calltypes,
+    calltype = obj$calltype,
     post = obj$post,
     blots = obj$blots,
-    tasks = obj$tasks,
-    models = obj$models,
     ignore = obj$ignore,
     seed = obj$seed,
     iteration = sumIt,
@@ -212,7 +276,10 @@ mice.mids <- function(obj, newdata = NULL, maxit = 1, printFlag = getOption("mic
     ),
     chainMean = chainMean,
     chainVar = chainVar,
-    loggedEvents = loggedEvents
+    loggedEvents = loggedEvents,
+    future = q$future,
+    chainSeed = if (future) q$chainSeed,
+    cycleState = q$cycleState
   )
 
   if (!is.null(newdata)) {
@@ -224,4 +291,52 @@ mice.mids <- function(obj, newdata = NULL, maxit = 1, printFlag = getOption("mic
   }
 
   return(midsobj)
+}
+
+# Prepares the blocks that have no cells to impute in the training data,
+# but missing values in newdata. Such a block may be missing from a
+# visitSequence set by the user (e.g. "roman"), so it is added; otherwise
+# its missing values in newdata keep their starting values. Its method,
+# also a passive one, is kept. A block with method "" gets the default
+# method for its type, if mice can impute that type: objects from mice
+# 3.20.1 and earlier have method "" for all blocks without cells to
+# impute. A method "" for a block with missing training data was chosen
+# by the user and is kept.
+fill.method.newdata <- function(obj, newdata) {
+  blocks <- obj$blocks
+  method <- obj$method[names(blocks)]
+  vars <- intersect(colnames(newdata), colnames(obj$data))
+  wnew <- matrix(
+    FALSE,
+    nrow = nrow(newdata),
+    ncol = ncol(obj$data),
+    dimnames = list(NULL, colnames(obj$data))
+  )
+  wnew[, vars] <- is.na(newdata[, vars, drop = FALSE])
+  new <- nimp(obj$where, blocks) == 0L & nimp(wnew, blocks) > 0L
+  if (!any(new)) {
+    return(obj)
+  }
+
+  # give a block with method "" the default method for its type
+  fill <- names(blocks)[new & method == ""]
+  if (length(fill)) {
+    obj$method[fill] <- make.method(data = obj$data, blocks = blocks[fill])
+    fill <- fill[obj$method[fill] != ""]
+  }
+
+  # visit all blocks that impute newdata, except those still without method
+  visit <- names(blocks)[new & obj$method[names(blocks)] != ""]
+  obj$visitSequence <- c(obj$visitSequence, setdiff(visit, obj$visitSequence))
+
+  if (length(fill)) {
+    message(
+      "`newdata` has missing values in ",
+      paste0("`", fill, "`", collapse = ", "),
+      ", which had no missing values in the training data. Imputing by ",
+      paste0("\"", obj$method[fill], "\"", collapse = ", "),
+      "."
+    )
+  }
+  obj
 }

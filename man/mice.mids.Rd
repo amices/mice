@@ -8,8 +8,10 @@ mice.mids(
   obj,
   newdata = NULL,
   maxit = 1,
-  printFlag = getOption("mice.printFlag", TRUE),
-  ...
+  print = getOption("mice.print", getOption("mice.printFlag", TRUE)),
+  future = !is.null(obj$future) || isTRUE(obj$parallel),
+  ...,
+  printFlag = print
 )
 }
 \arguments{
@@ -17,17 +19,31 @@ mice.mids(
 call to \code{mice()} or \code{mice.mids()}}
 
 \item{newdata}{An optional \code{data.frame} for which multiple imputations
-are generated according to the model in \code{obj}.}
+are generated according to the model in \code{obj}. The imputation
+methods are taken from \code{obj}. A variable without missing values in
+the training data has method \code{""} in \code{obj}. If \code{newdata}
+has missing values in such a variable, \code{mice.mids()} assigns the
+default method for its type (see \code{\link{make.method}()}), and says
+so in a message. A method \code{""} that the user set for a variable
+with missing training data is kept, so these values stay \code{NA}.}
 
 \item{maxit}{The number of additional Gibbs sampling iterations. The
 default is 1.}
 
-\item{printFlag}{A Boolean flag. If \code{TRUE}, diagnostic information
-during the Gibbs sampling iterations will be written to the command window.
-The default is \code{TRUE}.}
+\item{print}{Logical. If \code{TRUE} (default), diagnostic information
+during the Gibbs sampling iterations is written to the console. See
+\code{\link{mice}()}.}
+
+\item{future}{Logical. If \code{TRUE}, the chains are run as futures on
+the current \pkg{future} plan, as in \code{mice(future = TRUE)}. The
+default continues in the mode in which \code{obj} was created. See
+Details.}
 
 \item{\dots}{Named arguments that are passed down to the univariate imputation
 functions.}
+
+\item{printFlag}{Legacy name of \code{print}, kept for backward
+compatibility. If given, it takes precedence over \code{print}.}
 }
 \value{
 \code{mice.mids} returns an object of class \code{"mids"}.
@@ -52,6 +68,21 @@ The imputation model itself is specified in the \code{\link{mice}()} function
 and cannot be changed in \code{mice.mids()}. The state of the random
 generator is saved with the \code{mids} object. This ensures that the
 imputations are reproducible.
+
+By default, \code{mice.mids()} continues in the same way as the object
+was created: an object made with \code{future = TRUE} continues as
+futures on the current plan, and other objects continue with the classic
+sequential sampler. In both cases, the result is identical to that of a
+single call with all iterations. For an object made with
+\code{future = TRUE}, this works because the object stores the state of
+the random number stream of each chain (\code{chainSeed}).
+
+It is possible to switch: \code{future = TRUE} continues a sequential
+object as futures, and \code{future = FALSE} continues a future object
+with the classic sampler, e.g. to see the iteration history or to debug
+an imputation method. The result is reproducible, but differs from a
+single call with all iterations, as the random numbers come from
+different streams.
 }
 \examples{
 imp1 <- mice(nhanes, maxit = 1, seed = 123)
@@ -62,6 +93,16 @@ imp <- mice(nhanes, maxit = 2, seed = 123)
 
 # verification
 identical(imp$imp, imp2$imp)
+
+\dontrun{
+# the same holds for chains run as futures
+future::plan(future::multisession, workers = 2)
+imp1 <- mice(nhanes, maxit = 1, seed = 123, future = TRUE)
+imp2 <- mice.mids(imp1)
+imp <- mice(nhanes, maxit = 2, seed = 123, future = TRUE)
+identical(imp$imp, imp2$imp)
+future::plan(future::sequential)
+}
 #
 }
 \seealso{

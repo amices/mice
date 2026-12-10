@@ -43,8 +43,6 @@ The function constructs the elements of the filtered \code{mids} object as follo
 \code{formulas}  \tab Equals \code{.data$formulas}\cr
 \code{post}      \tab Equals \code{.data$post}\cr
 \code{blots}     \tab Equals \code{.data$blots}\cr
-\code{tasks} \tab Equals \code{.data$tasks}\cr
-\code{models}    \tab Equals \code{.data$models}\cr
 \code{ignore}    \tab Select positions in \code{.data$ignore} for which \code{include == TRUE}\cr
 \code{seed}            \tab Equals \code{.data$seed}\cr
 \code{iteration}       \tab Equals \code{.data$iteration}\cr
@@ -52,6 +50,9 @@ The function constructs the elements of the filtered \code{mids} object as follo
 \code{chainMean}       \tab Set to \code{NULL}\cr
 \code{chainVar}        \tab Set to \code{NULL}\cr
 \code{loggedEvents}    \tab Equals \code{.data$loggedEvents}\cr
+\code{future}          \tab Equals \code{.data$future}\cr
+\code{chainSeed}       \tab Equals \code{.data$chainSeed}\cr
+\code{cycleState}      \tab Equals \code{.data$cycleState}\cr
 \code{version}    \tab Replaced with current version\cr
 \code{date}       \tab Replaced with current date
 }

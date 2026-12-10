@@ -1,3 +1,5 @@
+# The sampler controls the actual Gibbs sampling iteration scheme.
+# This function is called by mice and mice.mids
 sampler <- function(
   data,
   m,
@@ -9,22 +11,31 @@ sampler <- function(
   visitSequence,
   predictorMatrix,
   formulas,
-  calltypes,
+  calltype,
   blots,
-  tasks,
-  models,
   post,
   fromto,
   printFlag,
   ...,
-  parallel = FALSE,
-  future.packages = NULL,
-  future.seed = TRUE
+  progress = NULL,
+  chain.id = seq_len(m),
+  post.globals = NULL,
+  cycle.states = NULL
 ) {
+  # objects used by post, sent along to a parallel worker
+  for (nm in names(post.globals)) {
+    assign(nm, post.globals[[nm]])
+  }
   from <- fromto[1]
   to <- fromto[2]
   maxit <- to - from + 1
   r <- !is.na(data)
+  nimp <- nimp(where, blocks)
+
+  # state of block methods with a cycleState argument, one per block and
+  # chain, continued from cycle.states if given (e.g. by mice.mids)
+  cycle.states <- init.cycle.states(cycle.states, method, visitSequence, m)
+  fails.start <- lapply(cycle.states, function(s) lapply(s, fail.counts))
 
   # set up array for convergence checking
   chainMean <- chainVar <- initialize.chain(names(data), maxit, m)
@@ -34,403 +45,503 @@ sampler <- function(
     iteration <- 0
   }
   if (maxit >= 1) {
-    if (!parallel && printFlag) {
+    if (printFlag) {
       cat("\n iter imp variable")
     }
-
     for (k in from:to) {
       # begin k loop : main iteration loop
       iteration <- k
-      if (parallel) {
-        t0 <- Sys.time()
-      }
-
-      if (!parallel) {
-        # single-threaded processing
-        for (i in seq_len(m)) {
-          # begin i loop: repeated imputation loop
-          if (printFlag) {
-            cat("\n ", iteration, " ", i)
-          }
-
-          # prepare the i'th imputation
-          # do not overwrite any observed data
-          for (h in visitSequence) {
-            for (j in blocks[[h]]) {
-              y <- data[, j]
-              ry <- r[, j]
-              wy <- where[, j]
-              data[(!ry) & wy, j] <- imp[[j]][(!ry)[wy], i]
-            }
-          }
-
-          result <- one.cycle(
-            data,
-            imp,
-            r,
-            where,
-            i,
-            k,
-            visitSequence,
-            blocks,
-            method,
-            calltypes,
-            formulas,
-            predictorMatrix,
-            blots,
-            tasks,
-            models,
-            post,
-            ignore,
-            printFlag,
-            ...
-          )
-          data <- result$data
-          imp <- result$imp
+      for (i in seq_len(m)) {
+        # begin i loop: repeated imputation loop
+        # i indexes the columns of imp; chain is the imputation number,
+        # also on parallel workers, where m = 1 and thus i = 1
+        chain <- chain.id[i]
+        if (printFlag) {
+          cat("\n ", iteration, " ", i)
         }
-        k2 <- k - from + 1L
-        stat <- get.chain.stats(
-          data,
-          imp,
-          chainMean,
-          chainVar,
-          k2,
-          m,
-          blocks,
-          visitSequence
-        )
-        chainMean <- stat$chainMean
-        chainVar <- stat$chainVar
-      } else {
-        # parallel processing with future.apply
-        results_i <- future.apply::future_lapply(
-          seq_len(m),
-          function(i) {
-            emit_worker_log <- function(log_entry, file) {
-              saveRDS(log_entry, file = file)
-            }
 
-            data_i <- data
-            imp_i <- imp
+        # prepare the i'th imputation
+        # do not overwrite any observed data
+        for (h in visitSequence) {
+          for (j in blocks[[h]]) {
+            y <- data[, j]
+            ry <- r[, j]
+            wy <- where[, j]
+            data[(!ry) & wy, j] <- imp[[j]][(!ry)[wy], i]
+          }
+        }
 
-            # loop over blocks
-            for (h in visitSequence) {
-              for (j in blocks[[h]]) {
-                y <- data_i[, j]
-                ry <- r[, j]
-                wy <- where[, j]
-                data_i[(!ry) & wy, j] <- imp_i[[j]][(!ry)[wy], i]
-              }
-            }
+        # impute block-by-block
+        for (h in visitSequence) {
+          ct <- calltype[[h]]
+          b <- blocks[[h]]
+          if (ct == "formula") {
+            ff <- formulas[[h]]
+          } else {
+            ff <- NULL
+          }
+          pred <- predictorMatrix[h, ]
+          user <- blots[[h]]
 
-            result <- one.cycle(
-              data_i,
-              imp_i,
-              r,
-              where,
-              i,
-              k,
-              visitSequence,
-              blocks,
-              method,
-              calltypes,
-              formulas,
-              predictorMatrix,
-              blots,
-              tasks,
-              models,
-              post,
-              ignore,
-              printFlag = FALSE,
-              ...
-            )
+          # univariate/multivariate logic
+          theMethod <- method[h]
+          empt <- theMethod == "" || nimp[[h]] == 0L
+          univ <- !empt &&
+            !is.passive(theMethod) &&
+            !handles.format(paste0("mice.impute.", theMethod))
+          mult <- !empt &&
+            !is.passive(theMethod) &&
+            handles.format(paste0("mice.impute.", theMethod))
+          pass <- !empt && is.passive(theMethod) && length(blocks[[h]]) == 1
+          if (printFlag & !empt) {
+            cat(" ", b)
+          }
 
-            data_i <- result$data
-            imp_i <- result$imp
-            mean_i <- initialize.chain(names(data), 1, 1)[[1]]
-            var_i <- initialize.chain(names(data), 1, 1)[[1]]
-            for (h in visitSequence) {
-              for (j in blocks[[h]]) {
-                if (!is.factor(data[, j])) {
-                  var_i[j] <- var(imp_i[[j]][, i], na.rm = TRUE)
-                  mean_i[j] <- mean(imp_i[[j]][, i], na.rm = TRUE)
-                } else {
-                  nc <- as.integer(factor(
-                    imp_i[[j]][, i],
-                    levels = levels(data[, j])
-                  ))
-                  var_i[j] <- var(nc, na.rm = TRUE)
-                  mean_i[j] <- mean(nc, na.rm = TRUE)
+          ## store current state
+          oldstate <- get(".mice.state", pos = parent.frame())
+          newstate <- list(
+            it = k,
+            im = i,
+            dep = h,
+            meth = theMethod,
+            log = oldstate$log
+          )
+          assign(".mice.state", newstate, pos = parent.frame(), inherits = TRUE)
+
+          # add the iteration, chain and variable to errors
+          dep <- h
+          in.post <- FALSE
+          withCallingHandlers(
+            {
+              # (repeated) univariate imputation - pred method
+              if (univ) {
+                for (j in b) {
+                  dep <- j
+                  in.post <- FALSE
+                  imp[[j]][, i] <-
+                    sampler.univ(
+                      data = data,
+                      r = r,
+                      where = where,
+                      pred = pred,
+                      formula = ff,
+                      method = theMethod,
+                      yname = j,
+                      k = k,
+                      ct = ct,
+                      user = user,
+                      ignore = ignore,
+                      ...
+                    )
+
+                  data[(!r[, j]) & where[, j], j] <-
+                    imp[[j]][(!r[, j])[where[, j]], i]
+
+                  # optional post-processing
+                  cmd <- post[j]
+                  if (cmd != "") {
+                    in.post <- TRUE
+                    eval(parse(text = cmd))
+                    data[(!r[, j]) & where[, j], j] <-
+                      imp[[j]][(!r[, j])[where[, j]], i]
+                  }
                 }
               }
+
+              # multivariate imputation - pred and formula
+              if (mult) {
+                fm <- impute.fun(paste("mice.impute", theMethod, sep = "."))
+                fargs <- block.formals(fm)
+
+                # a method with an r argument gets the completed data and
+                # r; other methods get the block's missing cells as NA
+                has.r <- "r" %in% fargs
+                if (!has.r) {
+                  mis <- !r
+                  mis[, setdiff(colnames(data), b)] <- FALSE
+                  data[mis] <- NA
+                }
+
+                if (ct == "formula") {
+                  args <- list(data = data, formula = ff)
+                } else if (ct == "pred") {
+                  # the variables in the block are targets, also when
+                  # make.predictorMatrix() set a single-variable block
+                  # named after its variable to 0 (#379)
+                  type <- pred
+                  type[b][type[b] == 0] <- 1
+                  args <- list(data = data, type = type)
+                } else {
+                  stop("Cannot call function of type ", ct, call. = FALSE)
+                }
+                if (has.r) {
+                  args$r <- r
+                  if ("where" %in% fargs) {
+                    args$where <- where
+                  }
+                  if ("ignore" %in% fargs) {
+                    args$ignore <- ignore
+                  }
+                }
+                if ("block" %in% fargs) {
+                  args$block <- b
+                }
+                has.state <- "cycleState" %in% fargs
+                if (has.state) {
+                  args["cycleState"] <- list(cycle.states[[h]][[i]])
+                }
+                clash <- intersect(names(user), c(names(args), "format"))
+                if (length(clash) > 0L) {
+                  stop(
+                    "blots for block '",
+                    h,
+                    "' cannot set argument(s) set by mice: ",
+                    paste(clash, collapse = ", "),
+                    call. = FALSE
+                  )
+                }
+                imputes <- do.call(fm, args = c(args, user, list(...)))
+
+                if (is.null(imputes)) {
+                  stop("No imputations from ", theMethod, h, call. = FALSE)
+                }
+                if (has.state) {
+                  cycle.states[[h]][i] <- list(attr(imputes, "cycleState"))
+                  attr(imputes, "cycleState") <- NULL
+                }
+                for (j in names(imputes)) {
+                  imp[[j]][, i] <- imputes[[j]]
+                  data[!r[, j], j] <- imp[[j]][, i]
+                }
+              }
+
+              # passive imputation
+              # applies to all rows, so no ignore needed
+              if (pass) {
+                for (j in b) {
+                  wy <- where[, j]
+                  ry <- r[, j]
+                  imp[[j]][, i] <- model.frame(
+                    as.formula(theMethod),
+                    data[wy, ],
+                    na.action = na.pass
+                  )
+                  data[(!ry) & wy, j] <- imp[[j]][(!ry)[wy], i]
+                }
+              }
+            },
+            error = function(e) {
+              sampler.error(e, k, chain, dep, theMethod, in.post)
             }
+          )
+        } # end h loop (blocks)
 
-            # Create a log record
-            log.entry <- data.frame(
-              it = k,
-              im = i,
-              dep = "cycle",
-              meth = NA_character_,
-              out = "success",
-              msg = "I1001",
-              fn = "one.cycle",
-              stringsAsFactors = FALSE
-            )
-
-            logfile <- file.path(
-              tempdir(),
-              sprintf("log_it%02d_im%02d.rds", k, i)
-            )
-            emit_worker_log(log.entry, logfile)
-
-            list(imp = imp_i, mean = mean_i, var = var_i)
-          },
-          future.packages = future.packages,
-          future.globals = list(
-            initialize.chain = initialize.chain,
-            one.cycle = one.cycle,
-            get.chain.stats = get.chain.stats
-          ),
-          future.seed = future.seed
-        )
-
-        # Combine with existing log if needed
-        new.loggedEvents <- collect_logs()
-        if (!is.null(new.loggedEvents)) {
-          pos.loggedEvents <- parent.frame(1L)
-          loggedEvents <- get("loggedEvents", envir = pos.loggedEvents)
-          loggedEvents <- rbind(loggedEvents, new.loggedEvents)
-          assign("loggedEvents", loggedEvents, envir = pos.loggedEvents)
+        # report progress, e.g. through progressr
+        if (!is.null(progress)) {
+          progress(k, i)
         }
+      } # end i loop (imputation number)
 
-        t1 <- Sys.time()
-        if (printFlag) {
-          cat(sprintf("\n iter %d (%s)", k, format(round(difftime(t1, t0), 2))))
-        }
-
-        k2 <- k - from + 1L
-        for (i in seq_len(m)) {
-          imp_i <- results_i[[i]]$imp
-          for (j in names(imp_i)) {
-            imp[[j]][, i] <- imp_i[[j]][, i]
-          }
-          mean_i <- results_i[[i]]$mean
-          var_i <- results_i[[i]]$var
-          for (j in names(mean_i)) {
-            if (j %in% dimnames(chainMean)[[1]]) {
-              chainMean[j, k2, i] <- mean_i[[j]]
-              chainVar[j, k2, i] <- var_i[[j]]
+      # store means and sd of m imputes
+      k2 <- k - from + 1L
+      if (length(visitSequence) > 0L) {
+        for (h in visitSequence) {
+          for (j in blocks[[h]]) {
+            if (!is.factor(data[, j]) && !is.character(data[, j])) {
+              ij <- imp[[j]]
+              if (is.time(data[, j])) {
+                ij[] <- lapply(ij, as.numeric)
+              }
+              chainVar[j, k2, ] <- apply(ij, 2L, var, na.rm = TRUE)
+              chainMean[j, k2, ] <- colMeans(as.matrix(ij), na.rm = TRUE)
+            }
+            if (is.factor(data[, j])) {
+              for (mm in seq_len(m)) {
+                nc <- as.integer(factor(
+                  imp[[j]][, mm],
+                  levels = levels(data[, j])
+                ))
+                chainVar[j, k2, mm] <- var(nc, na.rm = TRUE)
+                chainMean[j, k2, mm] <- mean(nc, na.rm = TRUE)
+              }
             }
           }
         }
       }
-    } # end k loop : main iteration loop
+    } # end main iteration
 
-    # if (!parallel && printFlag) {
-    #   if (state$log && any(grepl("A ridge penalty", loggedEvents$out))) {
-    #     cat("\n * Please inspect the loggedEvents \n")
-    #   } else {
-    #     cat("\n")
-    #   }
-    # }
+    # log the failures that block methods counted during this call
+    for (i in seq_len(m)) {
+      for (h in names(cycle.states)) {
+        fails <- fail.counts(cycle.states[[h]][[i]]) - fails.start[[h]][[i]]
+        out <- fail.counts.message(fails)
+        if (length(out) == 0L) {
+          next
+        }
+        oldstate <- get(".mice.state", pos = parent.frame())
+        newstate <- list(
+          it = to,
+          im = chain.id[i],
+          dep = h,
+          meth = method[[h]],
+          log = oldstate$log
+        )
+        assign(".mice.state", newstate, pos = parent.frame(), inherits = TRUE)
+        for (o in out) {
+          updateLog(out = o)
+        }
+      }
+    }
+
+    if (printFlag) {
+      r <- get("loggedEvents", parent.frame(1))
+      ridge.used <- any(grepl("A ridge penalty", r$out))
+      if (ridge.used) {
+        cat("\n * Please inspect the loggedEvents \n")
+      } else {
+        cat("\n")
+      }
+    }
   }
-
-  list(iteration = maxit, imp = imp, chainMean = chainMean, chainVar = chainVar)
+  list(
+    iteration = maxit,
+    imp = imp,
+    chainMean = chainMean,
+    chainVar = chainVar,
+    cycleState = if (length(cycle.states) > 0L) cycle.states
+  )
 }
 
-one.cycle <- function(
+
+# Names of the formal arguments of block method fm, a function or the
+# name of one
+block.formals <- function(fm) {
+  if (is.character(fm)) {
+    fm <- get(fm)
+  }
+  names(formals(fm))
+}
+
+
+# Returns a list with, for each block in visitSequence whose method has a
+# cycleState argument, a list of m states. The states are taken from
+# cycle.states where present, and are NULL otherwise.
+init.cycle.states <- function(cycle.states, method, visitSequence, m) {
+  out <- list()
+  for (h in unique(visitSequence)) {
+    meth <- method[[h]]
+    if (meth == "" || is.passive(meth)) {
+      next
+    }
+    fn <- paste0("mice.impute.", meth)
+    if (!handles.format(fn)) {
+      next
+    }
+    if (!"cycleState" %in% block.formals(impute.fun(fn))) {
+      next
+    }
+    s <- cycle.states[[h]]
+    if (length(s) != m) {
+      s <- vector("list", m)
+    }
+    out[[h]] <- s
+  }
+  out
+}
+
+
+# Failure counts recorded in a cycle state, zero if absent. rjdraws is the
+# number of draws by rejection sampling, counted by mice.impute.smc()
+fail.counts <- function(state) {
+  count <- function(x) if (is.null(x)) 0 else x
+  c(
+    rj = count(state$rjFailCount),
+    rjdraws = count(state$rjDrawCount),
+    flexsurv = count(state$flexsurvFailCount)
+  )
+}
+
+
+# Messages for the loggedEvents about failure counts. The rejection
+# sampling failures are given as a percentage of the draws, if known, and
+# the advice to increase rjlimit only if that is more than 1 percent.
+fail.counts.message <- function(fails) {
+  out <- character(0)
+  rj <- fails[["rj"]]
+  if (rj > 0) {
+    draws <- if ("rjdraws" %in% names(fails)) fails[["rjdraws"]] else 0
+    pct <- if (draws > 0) 100 * rj / draws else NA
+    out <- c(
+      out,
+      paste0(
+        rj,
+        " rejection sampling failure",
+        if (rj > 1) "s",
+        if (!is.na(pct)) {
+          paste0(" (", format(signif(pct, 2), scientific = FALSE), "%)")
+        },
+        if (is.na(pct) || pct > 1) "; increase rjlimit"
+      )
+    )
+  }
+  if (fails[["flexsurv"]] > 0) {
+    out <- c(
+      out,
+      paste0(
+        fails[["flexsurv"]],
+        " flexsurv fit failure",
+        if (fails[["flexsurv"]] > 1) "s"
+      )
+    )
+  }
+  out
+}
+
+
+sampler.univ <- function(
   data,
-  imp,
   r,
   where,
-  i,
-  k,
-  visitSequence,
-  blocks,
+  pred,
+  formula,
   method,
-  calltypes,
-  formulas,
-  predictorMatrix,
-  blots,
-  tasks,
-  models,
-  post,
+  yname,
+  k,
+  ct = "pred",
+  user,
   ignore,
-  printFlag,
   ...
 ) {
-  # this function makes one pass through the data
+  j <- yname[1L]
 
-  # impute block-by-block
-  for (h in visitSequence) {
-    calltype <- calltypes[[h]]
-    b <- blocks[[h]]
-    ff <- if (calltype == "formula") formulas[[h]] else NULL
-    pred <- predictorMatrix[h, ]
-    user <- blots[[h]]
-
-    # univariate/multivariate logic
-    theMethod <- method[h]
-    empt <- theMethod == ""
-    univ <- !empt &&
-      !is.passive(theMethod) &&
-      !handles.format(paste0("mice.impute.", theMethod))
-    mult <- !empt &&
-      !is.passive(theMethod) &&
-      handles.format(paste0("mice.impute.", theMethod))
-    pass <- !empt && is.passive(theMethod) && length(blocks[[h]]) == 1
-    if (printFlag & !empt) {
-      cat(" ", b)
+  fclust <- character(0)
+  if (ct == "pred") {
+    vars <- colnames(data)[pred != 0]
+    # a factor cluster variable enters x as integer codes (#657)
+    fclust <- vars[
+      pred[vars] == -2 & vapply(data[vars], is.factor, logical(1))
+    ]
+    fclust <- setdiff(fclust, j)
+    xnames <- setdiff(vars, c(j, fclust))
+    if (length(xnames) > 0L) {
+      formula <- reformulate(backticks(xnames), response = backticks(j))
+      formula <- update(formula, ". ~ . ")
+    } else {
+      formula <- as.formula(paste0(j, " ~ 1"))
     }
+  }
 
-    # (repeated) univariate imputation - pred method
-    if (univ) {
-      for (j in b) {
-        # miceadds support
-        newstate <- list(it = k, im = i, dep = j, meth = theMethod)
-        # if m outruns m.train, recycle m.train
-        m.train <- length(models[[j]])
-        mod <- (i - 1L) %% m.train + 1L
-        imp[[j]][, i] <-
-          sampler.univ(
-            data = data,
-            r = r,
-            where = where,
-            pred = pred,
-            formula = ff,
-            method = theMethod,
-            task = tasks[j],
-            model = models[[j]][[as.character(mod)]],
-            yname = j,
-            k = k,
-            calltype = calltype,
-            user = user,
-            ignore = ignore,
-            ...
-          )
-
-        # update data
-        data[(!r[, j]) & where[, j], j] <-
-          imp[[j]][(!r[, j])[where[, j]], i]
-
-        # optional post-processing
-        cmd <- post[j]
-        if (cmd != "") {
-          eval(parse(text = cmd))
-          data[(!r[, j]) & where[, j], j] <-
-            imp[[j]][(!r[, j])[where[, j]], i]
-        }
-      }
-    }
-
-    # multivariate imputation - pred and formula
-    if (mult) {
-      # miceadds support
-      newstate <- list(it = k, im = i, dep = b, meth = theMethod)
-      mis <- !r
-      mis[, setdiff(colnames(data), b)] <- FALSE
-      data[mis] <- NA
-
-      fm <- paste("mice.impute", theMethod, sep = ".")
-      imputes <- switch(
-        calltype,
-        formula = do.call(fm, list(data = data, formula = ff, ...)),
-        pred = do.call(fm, list(data = data, type = pred, ...)),
-        stop("Cannot call function of type ", calltype)
+  if (ct == "formula") {
+    # move terms other than j from lhs to rhs
+    ymove <- setdiff(lhs(formula), j)
+    formula <- update(formula, paste(j, " ~ . "))
+    if (length(ymove) > 0L) {
+      formula <- update(
+        formula,
+        paste("~ . + ", paste(backticks(ymove), collapse = "+"))
       )
-
-      # Abort if imputes is NULL
-      if (is.null(imputes)) {
-        stop("No imputations from ", theMethod, h)
-      }
-
-      # Update imputations and data
-      for (j in names(imputes)) {
-        imp[[j]][, i] <- imputes[[j]]
-        data[!r[, j], j] <- imp[[j]][, i]
-      }
-    }
-    # passive imputation
-    # applies to all rows, so no ignore needed
-    if (pass) {
-      for (j in b) {
-        # miceadds support
-        newstate <- list(it = k, im = i, dep = b, meth = theMethod)
-        wy <- where[, j]
-        ry <- r[, j]
-        imp[[j]][, i] <- model.frame(
-          as.formula(theMethod),
-          data[wy, ],
-          na.action = na.pass
-        )
-        data[(!ry) & wy, j] <- imp[[j]][(!ry)[wy], i]
-      }
-    }
-  } # end h loop (blocks)
-
-  list(data = data, imp = imp)
-}
-
-get.chain.stats <- function(
-  data,
-  imp,
-  chainMean,
-  chainVar,
-  k2,
-  m,
-  blocks,
-  visitSequence
-) {
-  # Updates mean and variance of imputed values
-  for (h in visitSequence) {
-    for (j in blocks[[h]]) {
-      for (i in seq_len(m)) {
-        if (!is.factor(data[, j])) {
-          chainVar[j, k2, i] <- var(imp[[j]][, i], na.rm = TRUE)
-          chainMean[j, k2, i] <- mean(imp[[j]][, i], na.rm = TRUE)
-        } else {
-          nc <- as.integer(factor(imp[[j]][, i], levels = levels(data[, j])))
-          chainVar[j, k2, i] <- var(nc, na.rm = TRUE)
-          chainMean[j, k2, i] <- mean(nc, na.rm = TRUE)
-        }
-      }
     }
   }
-  list(chainMean = chainMean, chainVar = chainVar)
-}
 
-collect_logs <- function(
-  path = tempdir(),
-  pattern = "^log_it\\d+_im\\d+\\.rds$",
-  remove = TRUE,
-  verbose = FALSE
-) {
-  log_files <- list.files(path, pattern = pattern, full.names = TRUE)
+  # get the model matrix
+  x <- obtain.design(data, formula)
 
-  if (length(log_files) == 0L) {
-    if (verbose) {
-      message("No log files found.")
+  # expand pred vector to model matrix, remove intercept
+  if (ct == "pred") {
+    type <- pred[labels(terms(formula))][attr(x, "assign")]
+    x <- x[, -1L, drop = FALSE]
+    names(type) <- colnames(x)
+    # codes from the whole column, so they are the same for all rows
+    for (v in fclust) {
+      x <- cbind(x, as.integer(factor(data[[v]])))
+      colnames(x)[ncol(x)] <- v
+      type <- c(type, stats::setNames(-2, v))
     }
-    return(NULL)
+  }
+  if (ct == "formula") {
+    x <- x[, -1L, drop = FALSE]
+    type <- rep(1L, length = ncol(x))
+    names(type) <- colnames(x)
   }
 
-  logs <- lapply(log_files, function(file) {
-    tryCatch(
-      readRDS(file),
-      error = function(e) {
-        if (verbose) {
-          warning("Failed to read log file: ", file)
-        }
-        NULL
-      }
+  # define y, ry and wy
+  y <- data[, j]
+  ry <- complete.cases(x, y) & r[, j] & !ignore
+  wy <- complete.cases(x) & where[, j]
+
+  # nothing to impute
+  if (all(!wy)) {
+    return(numeric(0))
+  }
+
+  cc <- wy[where[, j]]
+  if (k == 1L) {
+    check.df(x, y, ry)
+  }
+
+  # remove linear dependencies
+  keep <- remove.lindep(x, y, ry, ...)
+  x <- x[, keep, drop = FALSE]
+  type <- type[keep]
+  if (ncol(x) != length(type)) {
+    stop("Internal error: length(type) != number of predictors")
+  }
+
+  # here we go
+  f <- impute.fun(paste("mice.impute", method, sep = "."))
+  imputes <- data[wy, j]
+  imputes[!cc] <- NA
+
+  ytime <- if (is.time(y)) y else NULL
+  if (!is.null(ytime)) {
+    y <- as.numeric(y)
+  }
+  args <- c(list(y = y, ry = ry, x = x, wy = wy, type = type), user, list(...))
+  out <- do.call(f, args = args)
+  if (!is.null(ytime)) {
+    out <- restore.time(out, ytime)
+  }
+  imputes[cc] <- out
+  imputes
+}
+
+
+# Adds the iteration, imputation, variable and method to an error raised
+# during the Gibbs sampler, and resignals it as a `mice_sampler_error`.
+# The original condition is kept in the `parent` field.
+sampler.error <- function(e, iteration, imputation, variable, method, post) {
+  if (inherits(e, "mice_sampler_error")) {
+    return(invisible())
+  }
+  what <- if (post) {
+    "post-processing"
+  } else {
+    paste0("method '", unname(method), "'")
+  }
+  msg <- paste0(
+    "mice() stopped at iteration ",
+    iteration,
+    ", imputation ",
+    imputation,
+    ", variable '",
+    variable,
+    "' (",
+    what,
+    "):\n  ",
+    conditionMessage(e)
+  )
+  cond <- structure(
+    class = c("mice_sampler_error", "error", "condition"),
+    list(
+      message = msg,
+      call = NULL,
+      parent = e,
+      iteration = iteration,
+      imputation = imputation,
+      variable = variable,
+      method = unname(method),
+      post = post
     )
-  })
-
-  logs <- do.call(rbind, logs[!vapply(logs, is.null, logical(1))])
-
-  if (remove) {
-    file.remove(log_files)
-  }
-
-  logs
+  )
+  stop(cond)
 }

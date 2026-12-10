@@ -10,17 +10,13 @@ mice.impute.pmm(
   ry,
   x,
   wy = NULL,
-  task = "impute",
-  model = NULL,
-  exclude = NULL,
-  trim = 1L,
-  quantify = TRUE,
-  ridge = 1e-05,
-  matchtype = 1L,
   donors = 5L,
-  nbins = NULL,
+  matchtype = 1L,
+  exclude = NULL,
+  quantify = TRUE,
+  trim = 1L,
+  ridge = 1e-05,
   use.matcher = FALSE,
-  mlocal = 1L,
   ...
 )
 }
@@ -38,28 +34,30 @@ model is fitted. The \code{ry} generally distinguishes the observed
 \item{wy}{Logical vector of length \code{length(y)}. A \code{TRUE} value
 indicates locations in \code{y} for which imputations are created.}
 
-\item{task}{Character string. The task to be performed. Can
-be \code{"impute"}, \code{"train"} or \code{"fill"}.
-The default is \code{"impute"} (classic MICE). See \code{mice()} for
-details.}
+\item{donors}{The size of the donor pool among which a draw is made.
+The default is \code{donors = 5L}. Setting \code{donors = 1L} always selects
+the closest match, but is not recommended. Values between 3L and 10L
+provide the best results in most cases (Morris et al, 2015).}
 
-\item{model}{An environment created by a parent to store the imputation
-model setup and estimates. The model is stored in the \code{mids} object
-under tasks \code{"train"}, and is needed as input
-for task \code{"fill"}. The object \code{model} is not used under
-task \code{"impute"}.}
+\item{matchtype}{Type of matching distance. The default choice
+(\code{matchtype = 1L}) calculates the distance between
+the \emph{predicted} value of \code{yobs} and
+the \emph{drawn} values of \code{ymis} (called type-1 matching).
+Other choices are \code{matchtype = 0L}
+(distance between predicted values) and \code{matchtype = 2L}
+(distance between drawn values).}
 
 \item{exclude}{Dependent values to exclude from the imputation model
 and the collection of donor values}
-
-\item{trim}{Scalar integer. Minimum number of observations required in a
-category in order to be considered as a potential donor value.
-Relevant only of \code{y} is a factor.}
 
 \item{quantify}{Logical. If \code{TRUE}, factor levels are replaced
 by the first canonical variate before fitting the imputation model.
 If false, the procedure reverts to the old behaviour and takes the
 integer codes (which may lack a sensible interpretation).
+Relevant only of \code{y} is a factor.}
+
+\item{trim}{Scalar integer. Minimum number of observations required in a
+category in order to be considered as a potential donor value.
 Relevant only of \code{y} is a factor.}
 
 \item{ridge}{The ridge penalty used in \code{.norm.draw()} to prevent
@@ -69,38 +67,16 @@ Larger ridges may result in more biased estimates. For highly noisy data
 (e.g. many junk variables), set \code{ridge = 1e-06} or even lower to
 reduce bias. For highly collinear data, set \code{ridge = 1e-04} or higher.}
 
-\item{matchtype}{Type of matching distance. The default (recommended) choice
-(\code{matchtype = 1L}) calculates the distance between
-the \emph{predicted} value of \code{yobs} and
-the \emph{drawn} values of \code{ymis} (called type-1 matching).
-Other choices are \code{matchtype = 0L}
-(distance between predicted values) and \code{matchtype = 2L}
-(distance between drawn values).}
-
-\item{donors}{The size of the donor pool among which a draw is made.
-The default is \code{donors = 5L}. Setting \code{donors = 1L} always selects
-the closest match, but is not recommended. Values between 5L and 10L
-provide the best results (Morris et al, 2015).
-For task \code{"train"}, the number of donors
-is calculated internally based on the number of
-observations in \code{yobs}.}
-
-\item{nbins}{The number of bins used to store the predictive mean matching
-model. Under task \code{"train"}, the number of donors
-is calculated internally based on the number of observations in \code{yobs}
-and the number of unique predictive values.}
-
 \item{use.matcher}{Logical. Set \code{use.matcher = TRUE} to specify
 the C function \code{matcher()}, the now deprecated matching function that
-was default in versions of \code{mice} prior to \code{3.12.0}.}
-
-\item{mlocal}{Experimental. Number of random imputations per missing values
-generated from a fitted model under task \code{"train"}.
-The default is 1. The \code{mlocal} parameter is different from \code{m},
-the number of multiple imputations, because it generates repeated
-imputations from a single model. The \code{mlocal} parameter is useful
-for large samples to reduce the computational burden, but still awaits
-support within the mice algorithm.}
+was default in versions
+\code{2.22} (June 2014) to \code{3.11.7} (Oct 2020). Since version \code{3.12.0}
+\code{mice()} uses the much faster \code{matchindex} C function. Use
+the deprecated \code{matcher} function only for exact reproduction.
+Note that \code{matcher()} itself is miscalibrated when donors are tied
+(see \url{https://github.com/amices/mice/issues/757}), so it should not
+be used as a "safe" alternative for tied data, only for reproducing
+results computed with an older \code{mice} version.}
 
 \item{\dots}{Other named arguments.}
 }
@@ -114,6 +90,7 @@ Imputation by predictive mean matching
 \details{
 Imputation of \code{y} by predictive mean matching, based on
 van Buuren (2012, p. 73). The procedure is as follows:
+
 \enumerate{
 \item{Calculate the cross-product matrix \eqn{S=X_{obs}'X_{obs}}.}
 \item{Calculate \eqn{V = (S+{diag}(S)\kappa)^{-1}}, with some small ridge
@@ -122,7 +99,7 @@ parameter \eqn{\kappa}.}
 \item{Draw \eqn{q} independent \eqn{N(0,1)} variates in vector \eqn{\dot z_1}.}
 \item{Calculate \eqn{V^{1/2}} by Cholesky decomposition.}
 \item{Calculate \eqn{\dot\beta = \hat\beta + \dot\sigma\dot z_1 V^{1/2}}.}
-\item{Calculate \eqn{\dot\eta(i,j)=|X_{{obs},[i]|}\hat\beta-X_{{mis},[j]}\dot\beta}
+\item{Calculate \eqn{\dot\eta(i,j)=|X_{{obs},[i]}\hat\beta-X_{{mis},[j]}\dot\beta|}
 with \eqn{i=1,\dots,n_1} and \eqn{j=1,\dots,n_0}.}
 \item{Construct \eqn{n_0} sets \eqn{Z_j}, each containing \eqn{d}
 candidate donors, from \eqn{y_{obs}} such that \eqn{\sum_d\dot\eta(i,j)} is
@@ -130,6 +107,17 @@ minimum for all \eqn{j=1,\dots,n_0}. Break ties randomly.}
 \item{Draw one donor \eqn{i_j} from \eqn{Z_j} randomly for \eqn{j=1,\dots,n_0}.}
 \item{Calculate imputations \eqn{\dot y_j = y_{i_j}} for \eqn{j=1,\dots,n_0}.}
 }
+
+Since \code{mice 3.19.12}, ties among candidate donors are broken
+independently for each target case. In versions \code{3.11.8} through
+\code{3.19.11}, the default \code{matchindex()} engine broke ties only
+once per imputed dataset, so target cases sharing the same predicted
+value drew from the same small set of donors. This inflated the
+between-imputation variance and produced too wide confidence intervals,
+most visibly for intercept-only models, models with few categorical
+predictors, or heavily rounded outcomes. Results from these versions
+may therefore differ from those of the current version
+(see \url{https://github.com/amices/mice/issues/757}).
 
 The name \emph{predictive mean matching} was proposed by Little (1988).
 }
@@ -194,7 +182,7 @@ mice.impute.pmm(y, ry, x, trim = 2L)
 # in addition, eliminate category 20
 mice.impute.pmm(y, ry, x, trim = 2L, exclude = 20)
 
-# to get old behavior (before mice v3.16.4): as.integer(y))
+# to get old behavior: as.integer(y))
 mice.impute.pmm(y, ry, x, quantify = FALSE)
 }
 \references{
@@ -213,32 +201,31 @@ Imputation by Chained Equations in \code{R}. \emph{Journal of Statistical
 Software}, \bold{45}(3), 1-67. \doi{10.18637/jss.v045.i03}
 }
 \seealso{
-Other univariate imputation functions: 
-\code{\link{mice.impute.cart}()},
-\code{\link{mice.impute.lasso.logreg}()},
-\code{\link{mice.impute.lasso.norm}()},
-\code{\link{mice.impute.lasso.pmm}()},
-\code{\link{mice.impute.lasso.select.logreg}()},
-\code{\link{mice.impute.lasso.select.norm}()},
-\code{\link{mice.impute.lda}()},
-\code{\link{mice.impute.logreg}()},
-\code{\link{mice.impute.logreg.boot}()},
-\code{\link{mice.impute.mean}()},
-\code{\link{mice.impute.midastouch}()},
-\code{\link{mice.impute.mnar.logreg}()},
-\code{\link{mice.impute.mpmm}()},
-\code{\link{mice.impute.norm}()},
-\code{\link{mice.impute.norm.boot}()},
-\code{\link{mice.impute.norm.nob}()},
-\code{\link{mice.impute.norm.predict}()},
-\code{\link{mice.impute.polr}()},
-\code{\link{mice.impute.polyreg}()},
-\code{\link{mice.impute.quadratic}()},
-\code{\link{mice.impute.rf}()},
-\code{\link{mice.impute.ri}()}
+Other univariate imputation functions:
+\code{\link[=mice.impute.cart]{mice.impute.cart()}},
+\code{\link[=mice.impute.lasso.logreg]{mice.impute.lasso.logreg()}},
+\code{\link[=mice.impute.lasso.norm]{mice.impute.lasso.norm()}},
+\code{\link[=mice.impute.lasso.select.logreg]{mice.impute.lasso.select.logreg()}},
+\code{\link[=mice.impute.lasso.select.norm]{mice.impute.lasso.select.norm()}},
+\code{\link[=mice.impute.lda]{mice.impute.lda()}},
+\code{\link[=mice.impute.logreg]{mice.impute.logreg()}},
+\code{\link[=mice.impute.logreg.boot]{mice.impute.logreg.boot()}},
+\code{\link[=mice.impute.mean]{mice.impute.mean()}},
+\code{\link[=mice.impute.midastouch]{mice.impute.midastouch()}},
+\code{\link[=mice.impute.mnar.logreg]{mice.impute.mnar.logreg()}},
+\code{\link[=mice.impute.mpmm]{mice.impute.mpmm()}},
+\code{\link[=mice.impute.norm]{mice.impute.norm()}},
+\code{\link[=mice.impute.norm.boot]{mice.impute.norm.boot()}},
+\code{\link[=mice.impute.norm.nob]{mice.impute.norm.nob()}},
+\code{\link[=mice.impute.norm.predict]{mice.impute.norm.predict()}},
+\code{\link[=mice.impute.polr]{mice.impute.polr()}},
+\code{\link[=mice.impute.polyreg]{mice.impute.polyreg()}},
+\code{\link[=mice.impute.quadratic]{mice.impute.quadratic()}},
+\code{\link[=mice.impute.rf]{mice.impute.rf()}},
+\code{\link[=mice.impute.ri]{mice.impute.ri()}}
 }
 \author{
-Stef van Buuren
+Gerko Vink, Stef van Buuren, Karin Groothuis-Oudshoorn
 }
 \concept{univariate imputation functions}
 \keyword{datagen}

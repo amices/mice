@@ -98,7 +98,7 @@ levels(dfr$v) <- LETTERS[1:4]
 
 # skip imputation on solaris
 is.solaris <- function() grepl("SunOS", Sys.info()["sysname"])
-if (!is.solaris()) {
+if (!is.solaris() && requireNamespace("pan", quietly = TRUE)) {
   imp <- mice(dfr,
     m = 1, predictorMatrix = predM1,
     method = impM1, maxit = 1, paniter = 500
@@ -123,9 +123,9 @@ Chapman & Hall/CRC. Boca Raton, FL.
 \code{\link{mice.impute.2lonly.norm}}, \code{\link{mice.impute.2l.pan}},
 \code{\link{mice.impute.2lonly.mean}}
 
-Other univariate-2lonly: 
-\code{\link{mice.impute.2lonly.mean}()},
-\code{\link{mice.impute.2lonly.norm}()}
+Other univariate-2lonly:
+\code{\link[=mice.impute.2lonly.mean]{mice.impute.2lonly.mean()}},
+\code{\link[=mice.impute.2lonly.norm]{mice.impute.2lonly.norm()}}
 }
 \author{
 Alexander Robitzsch (IPN - Leibniz Institute for Science and

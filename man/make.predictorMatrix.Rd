@@ -4,34 +4,19 @@
 \alias{make.predictorMatrix}
 \title{Creates a \code{predictorMatrix} argument}
 \usage{
-make.predictorMatrix(
-  data,
-  selection = c("all", "correlation", "lars"),
-  ...,
-  blocks = make.blocks(data),
-  predictorMatrix = NULL
-)
+make.predictorMatrix(data, blocks = make.blocks(data), predictorMatrix = NULL)
 }
 \arguments{
 \item{data}{A \code{data.frame} with the source data}
-
-\item{selection}{A character string specifying the method to use to
-select predictors. The default \code{"all"} selects all variables
-as predictors. Alternatives \code{"correlation"} and \code{"lars"}
-select predictors using the \code{quickpred()} and \code{larspred()},
-respectively.}
-
-\item{\dots}{Arguments passed to \code{quickpred()} or \code{larspred()}.}
 
 \item{blocks}{An optional specification for blocks of variables in
 the rows. The default assigns each variable in its own block.}
 
 \item{predictorMatrix}{A predictor matrix from which rows with the same
-names are copied into the output predictor matrix. This is useful for
-editing the predictor matrix.}
+names are copied into the output predictor matrix.}
 }
 \value{
-A matrix with the same number of rows as the number of blocks.
+A matrix
 }
 \description{
 This helper function creates a valid \code{predictMatrix}. The
@@ -40,6 +25,15 @@ It specifies the target variable or block in the rows, and the
 predictor variables on the columns. An entry of \code{0} means that
 the column variable is NOT used to impute the row variable or block.
 A nonzero value indicates that it is used.
+}
+\details{
+Rows of variables without missing data also get predictors. These rows
+are not used by default, because there is nothing to impute, as the
+empty method from \code{\link{make.method}()} shows. They are used if
+the \code{where} argument of \code{\link{mice}()} asks to impute
+observed values, e.g. for over-imputation or synthetic data. A row
+without predictors then gives an intercept-only imputation model, which
+\code{mice()} writes to \code{loggedEvents}.
 }
 \examples{
 make.predictorMatrix(nhanes)

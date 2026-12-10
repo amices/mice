@@ -2,21 +2,16 @@
 % Please edit documentation in R/mice.impute.polr.R
 \name{mice.impute.polr}
 \alias{mice.impute.polr}
-\title{Imputation of categorical data by the ordered logistic (polr) model}
+\title{Imputation of ordered data by polytomous regression}
 \usage{
 mice.impute.polr(
   y,
   ry,
   x,
   wy = NULL,
-  task = "impute",
-  model = NULL,
-  nnet.maxit = NULL,
-  nnet.MaxNWts = NULL,
-  maxit = NULL,
-  MaxNWts = NULL,
-  reltol = NULL,
-  warmstart = FALSE,
+  nnet.maxit = 100,
+  nnet.trace = FALSE,
+  nnet.MaxNWts = 1500,
   polr.to.loggedEvents = FALSE,
   ...
 )
@@ -35,35 +30,13 @@ model is fitted. The \code{ry} generally distinguishes the observed
 \item{wy}{Logical vector of length \code{length(y)}. A \code{TRUE} value
 indicates locations in \code{y} for which imputations are created.}
 
-\item{task}{Character string. The task to be performed. Can
-be \code{"impute"}, \code{"train"} or \code{"fill"}.
-The default is \code{"impute"} (classic MICE). See \code{mice()} for
-details.}
+\item{nnet.maxit}{Tuning parameter for \code{nnet()}.}
 
-\item{model}{An environment created by a parent to store the imputation
-model setup and estimates. The model is stored in the \code{mids} object
-under tasks \code{"train"}, and is needed as input
-for task \code{"fill"}. The object \code{model} is not used under
-task \code{"impute"}.}
+\item{nnet.trace}{Tuning parameter for \code{nnet()}.}
 
-\item{nnet.maxit}{Legacy parameter.}
+\item{nnet.MaxNWts}{Tuning parameter for \code{nnet()}.}
 
-\item{nnet.MaxNWts}{Legacy parameter.}
-
-\item{maxit}{Tuning parameter for \code{nnet()}.}
-
-\item{MaxNWts}{Tuning parameter for \code{nnet()}. Internally, the procedure
-computes the number of weights needed for the multinomial model as
-100 + \code{ncol(x)} times \code{length(levels(y)) - 1L)}.
-Use \code{MaxNWts} to override this default if you get the
-“too many weights” error.}
-
-\item{reltol}{Convergence parameter for \code{nnet()}.}
-
-\item{warmstart}{Logical. If \code{TRUE}, the estimation process
-uses weights from the previous iteration as warm starts.}
-
-\item{polr.to.loggedEvents}{A logical indicating whether each fall-back
+\item{polr.to.loggedEvents}{A logical indicating whether each fallback
 to the \code{multinom()} function should be written to \code{loggedEvents}.
 The default is \code{FALSE}.}
 
@@ -74,26 +47,28 @@ Vector with imputed data, same type as \code{y}, and of length
 \code{sum(wy)}
 }
 \description{
-The function \code{mice.impute.polr()} imputes missing data in an
-ordinal categorical variable using the proportional odds logistic
-regression model (\code{polr}). This model, also known as the cumulative
-link model, estimates cumulative probabilities using a set of
-threshold parameters. The method assumes that the effect of predictor
-variables is the same across all category transitions (proportional odds
-assumption).
+Imputes missing data in a categorical variable using polytomous regression
 }
 \details{
+The function \code{mice.impute.polr()} imputes for ordered categorical response
+variables by the proportional odds logistic regression (polr) model. The
+function repeatedly applies logistic regression on the successive splits. The
+model is also known as the cumulative link model.
+
+By default, ordered factors with more than two levels are imputed by
+\code{mice.impute.polr}.
+
 The algorithm of \code{mice.impute.polr} uses the function \code{polr()} from
 the \code{MASS} package.
 
 In order to avoid bias due to perfect prediction, the algorithm augment the
 data according to the method of White, Daniel and Royston (2010).
 
-Calls to \code{polr} might fail if the data are very sparse.
+The call to \code{polr} might fail, usually because the data are very sparse.
 In that case, \code{multinom} is tried as a fallback.
 If the local flag \code{polr.to.loggedEvents} is set to TRUE,
-a record is written to the \code{loggedEvents} component of
-the \code{\link{mids}} object.
+a record is written
+to the \code{loggedEvents} component of the \code{\link{mids}} object.
 Use \code{mice(data, polr.to.loggedEvents = TRUE)} to set the flag.
 }
 \note{
@@ -108,6 +83,10 @@ Van Buuren, S., Groothuis-Oudshoorn, K. (2011). \code{mice}: Multivariate
 Imputation by Chained Equations in \code{R}. \emph{Journal of Statistical
 Software}, \bold{45}(3), 1-67. \doi{10.18637/jss.v045.i03}
 
+Brand, J.P.L. (1999) \emph{Development, implementation and evaluation of
+multiple imputation strategies for the statistical analysis of incomplete
+data sets.} Dissertation. Rotterdam: Erasmus University.
+
 White, I.R., Daniel, R. Royston, P. (2010). Avoiding bias due to perfect
 prediction in multiple imputation of incomplete categorical variables.
 \emph{Computational Statistics and Data Analysis}, 54, 2267-2275.
@@ -119,32 +98,31 @@ S-Plus (4th ed)}. Springer, Berlin.
 \code{\link{mice}}, \code{\link[nnet]{multinom}},
 \code{\link[MASS]{polr}}
 
-Other univariate imputation functions: 
-\code{\link{mice.impute.cart}()},
-\code{\link{mice.impute.lasso.logreg}()},
-\code{\link{mice.impute.lasso.norm}()},
-\code{\link{mice.impute.lasso.pmm}()},
-\code{\link{mice.impute.lasso.select.logreg}()},
-\code{\link{mice.impute.lasso.select.norm}()},
-\code{\link{mice.impute.lda}()},
-\code{\link{mice.impute.logreg}()},
-\code{\link{mice.impute.logreg.boot}()},
-\code{\link{mice.impute.mean}()},
-\code{\link{mice.impute.midastouch}()},
-\code{\link{mice.impute.mnar.logreg}()},
-\code{\link{mice.impute.mpmm}()},
-\code{\link{mice.impute.norm}()},
-\code{\link{mice.impute.norm.boot}()},
-\code{\link{mice.impute.norm.nob}()},
-\code{\link{mice.impute.norm.predict}()},
-\code{\link{mice.impute.pmm}()},
-\code{\link{mice.impute.polyreg}()},
-\code{\link{mice.impute.quadratic}()},
-\code{\link{mice.impute.rf}()},
-\code{\link{mice.impute.ri}()}
+Other univariate imputation functions:
+\code{\link[=mice.impute.cart]{mice.impute.cart()}},
+\code{\link[=mice.impute.lasso.logreg]{mice.impute.lasso.logreg()}},
+\code{\link[=mice.impute.lasso.norm]{mice.impute.lasso.norm()}},
+\code{\link[=mice.impute.lasso.select.logreg]{mice.impute.lasso.select.logreg()}},
+\code{\link[=mice.impute.lasso.select.norm]{mice.impute.lasso.select.norm()}},
+\code{\link[=mice.impute.lda]{mice.impute.lda()}},
+\code{\link[=mice.impute.logreg]{mice.impute.logreg()}},
+\code{\link[=mice.impute.logreg.boot]{mice.impute.logreg.boot()}},
+\code{\link[=mice.impute.mean]{mice.impute.mean()}},
+\code{\link[=mice.impute.midastouch]{mice.impute.midastouch()}},
+\code{\link[=mice.impute.mnar.logreg]{mice.impute.mnar.logreg()}},
+\code{\link[=mice.impute.mpmm]{mice.impute.mpmm()}},
+\code{\link[=mice.impute.norm]{mice.impute.norm()}},
+\code{\link[=mice.impute.norm.boot]{mice.impute.norm.boot()}},
+\code{\link[=mice.impute.norm.nob]{mice.impute.norm.nob()}},
+\code{\link[=mice.impute.norm.predict]{mice.impute.norm.predict()}},
+\code{\link[=mice.impute.pmm]{mice.impute.pmm()}},
+\code{\link[=mice.impute.polyreg]{mice.impute.polyreg()}},
+\code{\link[=mice.impute.quadratic]{mice.impute.quadratic()}},
+\code{\link[=mice.impute.rf]{mice.impute.rf()}},
+\code{\link[=mice.impute.ri]{mice.impute.ri()}}
 }
 \author{
-Stef van Buuren
+Stef van Buuren, Karin Groothuis-Oudshoorn, 2000-2010
 }
 \concept{univariate imputation functions}
 \keyword{datagen}

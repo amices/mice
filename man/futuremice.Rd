@@ -21,7 +21,7 @@ futuremice(
 \item{data}{A data frame or matrix containing the incomplete data. Similar to
 the first argument of \code{\link{mice}}.}
 
-\item{m}{The number of desired imputated datasets. By default $m=5$ as with
+\item{m}{The number of desired imputed datasets. By default $m=5$ as with
 \code{mice}}
 
 \item{parallelseed}{A scalar to be used to obtain reproducible results over
@@ -56,24 +56,23 @@ each future (e.g., user-written imputation functions).}
 A mids object as defined by \code{\link{mids-class}}
 }
 \description{
-\strong{Deprecated}: This function is deprecated as of \verb{mice 3.18.0}. Please use
-\code{mice(..., parallel = TRUE)} instead, which integrates native support
-for parallel imputation via the \pkg{future} and \pkg{future.apply} frameworks.
-
-This wrapper is kept for backward compatibility and was based on the
-\pkg{furrr} package, using \code{future_map()} to distribute imputations
-across multiple R sessions. The output is combined via \code{\link{ibind}}.
-
 This is a wrapper function for \code{\link{mice}}, using multiple cores to
 execute \code{\link{mice}} in parallel. As a result, the imputation
 procedure can be sped up, which may be useful in general. By default,
 \code{\link{futuremice}} distributes the number of imputations \code{m}
 about equally over the cores.
-
+}
+\details{
 This function relies on package \code{\link[furrr]{furrr}}, which is a
 package for R versions 3.2.0 and later. We have chosen to use furrr function
 \code{future_map} to allow the use of \code{futuremice} on Mac, Linux and
 Windows systems.
+
+The recommended way to run the chains in
+parallel is \code{mice(..., future = TRUE)}, which uses the \pkg{future}
+plan set by the user. See the section \emph{Parallel imputation} in
+\code{\link{mice}()}. \code{futuremice()} is kept for backward
+compatibility.
 
 This wrapper function combines the output of \code{\link[furrr]{future_map}} with
 function \code{\link{ibind}} from the \code{\link{mice}} package. A

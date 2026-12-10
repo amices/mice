@@ -34,46 +34,13 @@
 #' @family univariate imputation functions
 #' @keywords datagen
 #' @export
-mice.impute.norm <- function(
-  y,
-  ry,
-  x,
-  wy = NULL,
-  task = "impute",
-  model = NULL,
-  ridge = 1e-05,
-  ...
-) {
-  check.model.exists(model, task)
-  method <- "norm"
+mice.impute.norm <- function(y, ry, x, wy = NULL, ...) {
   if (is.null(wy)) {
     wy <- !ry
   }
   x <- cbind(1, as.matrix(x))
-  if (task == "fill") {
-    cols <- check.model.match(model, x, method)
-    lp <- x[wy, cols, drop = FALSE] %*% model$beta.dot
-    noise <- rnorm(sum(wy)) * model$sigma.dot
-    return(lp + noise)
-  }
-
-  parm <- .norm.draw(y, ry, x, ridge = ridge, ...)
-
-  if (task == "train") {
-    model$setup <- list(
-      method = method,
-      n = sum(ry),
-      task = task,
-      ridge = ridge
-    )
-    model$beta.hat <- drop(parm$coef)
-    model$beta.dot <- drop(parm$beta)
-    model$sigma.hat <- parm$sigma.hat
-    model$sigma.dot <- parm$sigma
-    model$xnames <- colnames(x)
-  }
-
-  return(x[wy, ] %*% parm$beta + rnorm(sum(wy)) * parm$sigma)
+  parm <- .norm.draw(y, ry, x, ...)
+  x[wy, ] %*% parm$beta + rnorm(sum(wy)) * parm$sigma
 }
 
 
@@ -104,16 +71,14 @@ norm.draw <- function(y, ry, x, rank.adjust = TRUE, ...) {
   return(.norm.draw(y, ry, x, rank.adjust = TRUE, ...))
 }
 
-#' @rdname norm.draw
-#' @export
+###' @rdname norm.draw
+###' @export
 .norm.draw <- function(y, ry, x, rank.adjust = TRUE, ...) {
   p <- estimice(x[ry, , drop = FALSE], y[ry], ...)
-  ssq <- sum((p$r)^2)
-  sigma.hat <- sqrt(ssq / p$df)
-  sigma.star <- sqrt(ssq / rchisq(1, p$df))
+  sigma.star <- sqrt(sum((p$r)^2) / rchisq(1, p$df))
   beta.star <- p$c + (t(chol(sym(p$v))) %*% rnorm(ncol(x))) * sigma.star
-  parm <- list(p$c, beta.star, sigma.star, p$ls.meth, sigma.hat)
-  names(parm) <- c("coef", "beta", "sigma", "estimation", "sigma.hat")
+  parm <- list(p$c, beta.star, sigma.star, p$ls.meth)
+  names(parm) <- c("coef", "beta", "sigma", "estimation")
   if (any(is.na(parm$coef)) & rank.adjust) {
     parm$coef[is.na(parm$coef)] <- 0
     parm$beta[is.na(parm$beta)] <- 0
@@ -139,7 +104,11 @@ norm.draw <- function(y, ry, x, rank.adjust = TRUE, ...) {
 #' @note
 #' This functions adds a star to variable names in the mice iteration
 #' history to signal that a ridge penalty was added. In that case, it
-#' also adds an entry to \code{loggedEvents}.
+#' also adds the entry "ridge penalty applied: predictors (nearly)
+#' multi-collinear" to \code{loggedEvents}. The results can then be
+#' unstable. Common causes are duplicated variables, variables that are
+#' linear transformations of each other, and factors with a level for
+#' (nearly) every respondent, such as names.
 #'
 #' @aliases estimice
 #' @param x Matrix (\code{n} x \code{p}) of complete covariates.
@@ -175,17 +144,14 @@ estimice <- function(x, y, ls.meth = "qr", ridge = 1e-05, ...) {
           stop(
             "mice could not invert the predictor matrix, even after applying a ridge penalty.\n",
             "This is likely caused by predictors on very different scales ",
-            "(e.g. POSIX date-time variables stored as large numbers ~1e9-1e10).\n",
-            "Consider standardising your predictors or removing date-time variables before imputing.",
+            "(e.g. a predictor with values around 1e9 that vary only slightly).\n",
+            "Consider standardising your predictors before imputing.",
             call. = FALSE
           )
         }
       )
-      mess <- paste0(
-        "mice detected that your data are (nearly) multi-collinear.\n",
-        "It applied a ridge penalty to continue calculations, but the results can be unstable.\n",
-        "Does your dataset contain duplicates, linear transformation, or factors with unique respondent names?"
-      )
+      # one line: loggedEvents prints newlines as \n (#669)
+      mess <- "ridge penalty applied: predictors (nearly) multi-collinear"
       updateLog(out = mess, frame = 6)
       if (get.printFlag()) {
         cat("*")
@@ -221,17 +187,14 @@ estimice <- function(x, y, ls.meth = "qr", ridge = 1e-05, ...) {
           stop(
             "mice could not invert the predictor matrix, even after applying a ridge penalty.\n",
             "This is likely caused by predictors on very different scales ",
-            "(e.g. POSIX date-time variables stored as large numbers ~1e9-1e10).\n",
-            "Consider standardising your predictors or removing date-time variables before imputing.",
+            "(e.g. a predictor with values around 1e9 that vary only slightly).\n",
+            "Consider standardising your predictors before imputing.",
             call. = FALSE
           )
         }
       )
-      mess <- paste0(
-        "mice detected that your data are (nearly) multi-collinear.\n",
-        "It applied a ridge penalty to continue calculations, but the results can be unstable.\n",
-        "Does your dataset contain duplicates, linear transformation, or factors with unique respondent names?"
-      )
+      # one line: loggedEvents prints newlines as \n (#669)
+      mess <- "ridge penalty applied: predictors (nearly) multi-collinear"
       updateLog(out = mess, frame = 6)
       if (get.printFlag()) {
         cat("*")

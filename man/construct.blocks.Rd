@@ -24,7 +24,13 @@ variable is used as a predictor for the target block (in the rows).
 By default, the \code{predictorMatrix} is a square matrix of \code{ncol(data)}
 rows and columns with all 1's, except for the diagonal.
 Note: For two-level imputation models (which have \code{"2l"} in their names)
-other codes (e.g, \code{2} or \code{-2}) are also allowed.}
+other codes (e.g, \code{2} or \code{-2}) are also allowed. The cluster
+variable (code \code{-2}) can be integer, numeric or factor, but not
+character. See the article "Codes in the predictor matrix".
+A \code{POSIXct} or \code{POSIXlt} predictor enters the imputation model
+as its number of seconds, centered at its mean, also in a formula
+(e.g. \code{I(time^2)} is the square of the centered value). Block methods
+such as \code{jomoImpute} get the data as they are.}
 }
 \value{
 A \code{blocks} object.

@@ -32,8 +32,14 @@ summary.mira <- function(
           bind_rows()
       },
       error = function(e) {
-        if (inherits(fitlist[[1]], "lmerMod") &&
-          grepl("No.*tidy.*method", e$message, ignore.case = TRUE)) {
+        # Check if this is an lmerMod object without broom.mixed
+        if (
+          inherits(fitlist[[1]], "lmerMod") &&
+            grepl("No.*tidy.*method", e$message, ignore.case = TRUE)
+        ) {
+          # Ensure lme4 is available (CRAN-compliant check)
+          install.on.demand("lme4", ...)
+          # Manual extraction for lmer objects using built-in methods
           lapply(fitlist, function(fit) {
             coefs <- lme4::fixef(fit)
             se <- sqrt(diag(as.matrix(stats::vcov(fit))))
@@ -43,8 +49,10 @@ summary.mira <- function(
               std.error = as.numeric(se),
               stringsAsFactors = FALSE
             )
-          }) %>% bind_rows()
+          }) %>%
+            bind_rows()
         } else {
+          # Re-throw the error if it's not an lmer issue
           stop(e)
         }
       }

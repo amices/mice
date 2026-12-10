@@ -5,16 +5,7 @@
 \alias{norm}
 \title{Imputation by Bayesian linear regression}
 \usage{
-mice.impute.norm(
-  y,
-  ry,
-  x,
-  wy = NULL,
-  task = "impute",
-  model = NULL,
-  ridge = 1e-05,
-  ...
-)
+mice.impute.norm(y, ry, x, wy = NULL, ...)
 }
 \arguments{
 \item{y}{Vector to be imputed}
@@ -29,24 +20,6 @@ model is fitted. The \code{ry} generally distinguishes the observed
 
 \item{wy}{Logical vector of length \code{length(y)}. A \code{TRUE} value
 indicates locations in \code{y} for which imputations are created.}
-
-\item{task}{Character string. The task to be performed. Can
-be \code{"impute"}, \code{"train"} or \code{"fill"}.
-The default is \code{"impute"} (classic MICE). See \code{mice()} for
-details.}
-
-\item{model}{An environment created by a parent to store the imputation
-model setup and estimates. The model is stored in the \code{mids} object
-under tasks \code{"train"}, and is needed as input
-for task \code{"fill"}. The object \code{model} is not used under
-task \code{"impute"}.}
-
-\item{ridge}{The ridge penalty used in \code{.norm.draw()} to prevent
-problems with multicollinearity. The default is \code{ridge = 1e-05},
-which means that 0.01 percent of the diagonal is added to the cross-product.
-Larger ridges may result in more biased estimates. For highly noisy data
-(e.g. many junk variables), set \code{ridge = 1e-06} or even lower to
-reduce bias. For highly collinear data, set \code{ridge = 1e-04} or higher.}
 
 \item{...}{Other named arguments.}
 }
@@ -84,29 +57,28 @@ Rubin, D.B (1987). Multiple Imputation for Nonresponse in Surveys. New York: Joh
 Schafer, J.L. (1997). Analysis of incomplete multivariate data. London: Chapman & Hall.
 }
 \seealso{
-Other univariate imputation functions: 
-\code{\link{mice.impute.cart}()},
-\code{\link{mice.impute.lasso.logreg}()},
-\code{\link{mice.impute.lasso.norm}()},
-\code{\link{mice.impute.lasso.pmm}()},
-\code{\link{mice.impute.lasso.select.logreg}()},
-\code{\link{mice.impute.lasso.select.norm}()},
-\code{\link{mice.impute.lda}()},
-\code{\link{mice.impute.logreg}()},
-\code{\link{mice.impute.logreg.boot}()},
-\code{\link{mice.impute.mean}()},
-\code{\link{mice.impute.midastouch}()},
-\code{\link{mice.impute.mnar.logreg}()},
-\code{\link{mice.impute.mpmm}()},
-\code{\link{mice.impute.norm.boot}()},
-\code{\link{mice.impute.norm.nob}()},
-\code{\link{mice.impute.norm.predict}()},
-\code{\link{mice.impute.pmm}()},
-\code{\link{mice.impute.polr}()},
-\code{\link{mice.impute.polyreg}()},
-\code{\link{mice.impute.quadratic}()},
-\code{\link{mice.impute.rf}()},
-\code{\link{mice.impute.ri}()}
+Other univariate imputation functions:
+\code{\link[=mice.impute.cart]{mice.impute.cart()}},
+\code{\link[=mice.impute.lasso.logreg]{mice.impute.lasso.logreg()}},
+\code{\link[=mice.impute.lasso.norm]{mice.impute.lasso.norm()}},
+\code{\link[=mice.impute.lasso.select.logreg]{mice.impute.lasso.select.logreg()}},
+\code{\link[=mice.impute.lasso.select.norm]{mice.impute.lasso.select.norm()}},
+\code{\link[=mice.impute.lda]{mice.impute.lda()}},
+\code{\link[=mice.impute.logreg]{mice.impute.logreg()}},
+\code{\link[=mice.impute.logreg.boot]{mice.impute.logreg.boot()}},
+\code{\link[=mice.impute.mean]{mice.impute.mean()}},
+\code{\link[=mice.impute.midastouch]{mice.impute.midastouch()}},
+\code{\link[=mice.impute.mnar.logreg]{mice.impute.mnar.logreg()}},
+\code{\link[=mice.impute.mpmm]{mice.impute.mpmm()}},
+\code{\link[=mice.impute.norm.boot]{mice.impute.norm.boot()}},
+\code{\link[=mice.impute.norm.nob]{mice.impute.norm.nob()}},
+\code{\link[=mice.impute.norm.predict]{mice.impute.norm.predict()}},
+\code{\link[=mice.impute.pmm]{mice.impute.pmm()}},
+\code{\link[=mice.impute.polr]{mice.impute.polr()}},
+\code{\link[=mice.impute.polyreg]{mice.impute.polyreg()}},
+\code{\link[=mice.impute.quadratic]{mice.impute.quadratic()}},
+\code{\link[=mice.impute.rf]{mice.impute.rf()}},
+\code{\link[=mice.impute.ri]{mice.impute.ri()}}
 }
 \author{
 Stef van Buuren, Karin Groothuis-Oudshoorn

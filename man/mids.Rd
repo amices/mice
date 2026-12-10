@@ -20,11 +20,9 @@ mids(
   predictorMatrix = matrix(),
   visitSequence = character(),
   formulas = list(),
-  calltypes = character(),
+  calltype = character(),
   post = character(),
   blots = list(),
-  tasks = character(),
-  models = new.env(),
   ignore = logical(),
   seed = integer(),
   iteration = integer(),
@@ -33,9 +31,11 @@ mids(
   chainMean = list(),
   chainVar = list(),
   loggedEvents = data.frame(),
+  future = NULL,
+  chainSeed = NULL,
+  cycleState = NULL,
   version = packageVersion("mice"),
-  date = Sys.Date(),
-  store = "impute"
+  date = Sys.Date()
 )
 
 \method{plot}{mids}(
@@ -66,7 +66,7 @@ as \code{data} indicating where in the data the imputations should be
 created. The default, \code{where = is.na(data)}, specifies that the
 missing data should be imputed. The \code{where} argument may be used to
 overimpute observed data, or to skip imputations for selected missing values.
-Note: Imputation methods that generate imptutations outside of
+Note: Imputation methods that generate imputations outside of
 \code{mice}, like \code{mice.impute.panImpute()} may depend on a complete
 predictor space. In that case, a custom \code{where} matrix can not be
 specified.}
@@ -92,8 +92,9 @@ length \code{length(blocks)}, specifying the imputation method to be
 used for each column in data. If specified as a single string, the same
 method will be used for all blocks. The default imputation method (when no
 argument is specified) depends on the measurement level of the target column,
-as regulated by the \code{defaultMethod} argument. Columns that need
-not be imputed have the empty method \code{""}. See details.}
+as regulated by the \code{defaultMethod} argument. The empty method
+\code{""} skips the imputation of a block. A method for a block without
+cells to impute (see \code{where}) is kept, but not called. See details.}
 
 \item{predictorMatrix}{A numeric matrix of \code{length(blocks)} rows
 and \code{ncol(data)} columns, containing 0/1 data specifying
@@ -104,7 +105,13 @@ variable is used as a predictor for the target block (in the rows).
 By default, the \code{predictorMatrix} is a square matrix of \code{ncol(data)}
 rows and columns with all 1's, except for the diagonal.
 Note: For two-level imputation models (which have \code{"2l"} in their names)
-other codes (e.g, \code{2} or \code{-2}) are also allowed.}
+other codes (e.g, \code{2} or \code{-2}) are also allowed. The cluster
+variable (code \code{-2}) can be integer, numeric or factor, but not
+character. See the article "Codes in the predictor matrix".
+A \code{POSIXct} or \code{POSIXlt} predictor enters the imputation model
+as its number of seconds, centered at its mean, also in a formula
+(e.g. \code{I(time^2)} is the square of the centered value). Block methods
+such as \code{jomoImpute} get the data as they are.}
 
 \item{visitSequence}{A vector of block names of arbitrary length, specifying the
 sequence of blocks that are imputed during one iteration of the Gibbs
@@ -112,11 +119,16 @@ sampler. A block is a collection of variables. All variables that are
 members of the same block are imputed
 when the block is visited. A variable that is a member of multiple blocks
 is re-imputed within the same iteration.
-The default \code{visitSequence = "roman"} visits the blocks (left to right)
-in the order in which they appear in \code{blocks}.
+The default \code{visitSequence = NULL} visits all blocks (left to right)
+in the order in which they appear in \code{blocks}, and is the same as
+\code{"roman"}.
 One may also use one of the following keywords: \code{"arabic"}
-(right to left), \code{"monotone"} (ordered low to high proportion
-of missing data) and \code{"revmonotone"} (reverse of monotone).
+(right to left), \code{"monotone"} (ordered low to high number of cells
+to impute) and \code{"revmonotone"} (reverse of monotone).
+All keywords keep the blocks without cells to impute. \code{mice()} does
+not impute these blocks, but \code{\link{mice.mids}()} needs them when
+it imputes \code{newdata} with missing values in such a block. A vector
+of block names is used as given; names that are not blocks are dropped.
 \emph{Special case}: If you specify both \code{visitSequence = "monotone"} and
 \code{maxit = 1}, then the procedure will edit the \code{predictorMatrix}
 to conform to the monotone pattern. Realize that convergence in one
@@ -131,53 +143,39 @@ The \code{formulas} argument is an alternative to the
 \code{predictorMatrix} argument that allows for more flexibility in
 specifying imputation models, e.g., for specifying interaction terms.}
 
-\item{calltypes}{A character vector of \code{length(block)} elements
+\item{calltype}{A character vector of \code{length(block)} elements
 that indicates how the imputation model is specified. Entries can
 one of two values: \code{"pred"} or \code{"formula"}. If
-\code{calltypes = "pred"}, the predictors of the imputation
+\code{calltype = "pred"}, the predictors of the imputation
 model for the block are specified by the corresponding row of the
-\code{predictorMatrix}. If  \code{calltypes = "formula"} the
+\code{predictorMatrix}. If  \code{calltype = "formula"} the
 imputation model is specified by relevant entry in
 \code{formulas}. The default depends on the presence of the
 \code{formulas} argument. If \code{formulas} is present, then
 \code{mice()} sets
-\code{calltypes = "formula"} for any block
-for which a formula is specified. Otherwise, \code{calltypes = "pred"}.}
+\code{calltype = "formula"} for any block
+for which a formula is specified. Otherwise, \code{calltype = "pred"}.}
 
 \item{post}{A vector of strings with length \code{ncol(data)} specifying
 expressions as strings. Each string is parsed and
 executed within the \code{sampler()} function to post-process
 imputed values during the iterations.
 The default is a vector of empty strings, indicating no post-processing.
-Multivariate (block) imputation methods ignore the \code{post} parameter.}
+Multivariate (block) imputation methods ignore the \code{post} parameter.
+The expression can use the current variable \code{j}, the iteration
+\code{k}, the column \code{i} of the imputations and the imputation
+number \code{chain}, for example
+\code{"imp[[j]][, i] <- squeeze(imp[[j]][, i], c(100, 300))"}. Use
+\code{i} to index \code{imp[[j]]}, and \code{chain} for anything that
+should differ between imputations, e.g.
+\code{"imp[[j]][, i] <- imp[[j]][, i] + delta[chain]"}. The two are equal
+for \code{future = FALSE}, but with \code{future = TRUE} each chain
+has only one column, so \code{i} is always 1.}
 
 \item{blots}{A named \code{list} of \code{alist}'s that can be used
 to pass down arguments to lower level imputation function. The entries
 of element \code{blots[[blockname]]} are passed down to the function
 called for block \code{blockname}.}
-
-\item{tasks}{A character vector specifying the task to perform for
-each imputation block. The available options are:
-\describe{
-\item{"impute"}{Estimate parameters, generates imputations and store
-the original data plus imputations, but not the imputation model
-(classic MICE behavior).}
-\item{"train" }{Estimate parameters, generate imputations and
-store the original data, the imputations and the imputation model.}
-\item{"fill"}{Apply a previously trained imputation model to fill
-imputations, without re-estimating parameters.}
-}
-This argument can be specified as a named vector, where names correspond
-to variables and values specify the task for each variable. If a
-single value is provided, it applies to the variables in all blocks. The
-length of the vector must match the number of variables present in the
-blocks. The default is \code{"impute"}.}
-
-\item{models}{A list that stores fitted imputation models. The models
-can be used to impute missing values in new data. \code{models} is
-only returned if \code{tasks = 'train'}. Use \code{models = trained$models}
-to fill in missing values in new data, where \code{trained} is the
-\code{mids} object returned by \code{mice(..., tasks = 'train')}.}
 
 \item{ignore}{A logical vector of \code{nrow(data)} elements indicating
 which rows are ignored when creating the imputation model. The default
@@ -204,11 +202,23 @@ generator alone.}
 
 \item{loggedEvents}{Calculated field}
 
+\item{future}{Logical. If \code{TRUE}, the \code{m} imputation chains are
+run as futures on the current \pkg{future} plan, using the \pkg{future}
+and \pkg{future.apply} packages. Set the plan before the call, e.g. by
+\code{future::plan(future::multisession)}, to run the chains in parallel.
+The default \code{future = FALSE} uses the classic sequential sampler,
+which performs each iteration for all chains before it starts the next
+one, and, with \code{print = TRUE}, prints the iteration history while
+it runs. See the section
+\emph{Parallel imputation} for details.}
+
+\item{chainSeed}{Calculated field}
+
+\item{cycleState}{Calculated field}
+
 \item{version}{Calculated field}
 
 \item{date}{Calculated field}
-
-\item{store}{Calculated field}
 
 \item{x}{An object of class \code{mids}}
 
@@ -276,7 +286,7 @@ specifying the imputation method per block.}
 \item{\code{predictorMatrix}:}{A numerical matrix of containing
 integers specifying the predictor set.}
 \item{\code{visitSequence}:}{A vector of variable and block names that
-specifies how variables and blocks are visited in one iteration throuh
+specifies how variables and blocks are visited in one iteration through
 the data.}
 \item{\code{formulas}:}{A named list of formula's, or expressions that
 can be converted into formula's by \code{as.formula}. List elements
@@ -286,9 +296,6 @@ identified by its name, so list names must correspond to block names.}
 with commands for post-processing.}
 \item{\code{blots}:}{"Block dots". The \code{blots} argument to the \code{mice()}
 function.}
-\item{\code{tasks}:}{A character vector of length \code{length(blocks)}.}
-\item{\code{models}:}{The \code{models} list contains imputation model
-estimates.}
 \item{\code{ignore}:}{A logical vector of length \code{nrow(data)} indicating
 the rows in \code{data} used to build the imputation model. (new in \code{mice 3.12.0})}
 \item{\code{seed}:}{The seed value of the solution.}
@@ -302,26 +309,46 @@ Note that observed data are not present in this mean.}
 \item{\code{chainVar}:}{An array with similar structure as
 \code{chainMean}, containing the variance of the imputed values.}
 \item{\code{loggedEvents}:}{A \code{data.frame} with five columns
-containing warnings, corrective tasks, and other inside info.}
+containing warnings, corrective actions, and other inside info.}
+\item{\code{future}:}{If the last iterations ran the chains as futures
+(\code{future = TRUE} in \code{mice()} or \code{mice.mids()}), a list
+with the name of the \pkg{future} plan (\code{plan}), the number of
+processes that ran the chains (\code{workers}), and the process id of
+each chain (\code{pid}); otherwise \code{NULL}.}
+\item{\code{chainSeed}:}{If \code{future = TRUE}, a list with, for
+each chain, the state of its random number stream after the last
+iteration, used by \code{mice.mids()} to continue the chain exactly;
+otherwise \code{NULL}.}
+\item{\code{cycleState}:}{If a block method keeps a state between
+iterations (a method with a \code{cycleState} argument), a named
+list with, for each such block, a list with the state of each chain
+after the last iteration, used by
+\code{mice.mids()} to continue the chain; otherwise \code{NULL}. The
+contents of a state belong to the block method. \code{ibind()} joins
+the states of the chains, and \code{rbind()}, \code{cbind()} and
+\code{filter()} keep them unchanged, so a block method must check
+whether a state still fits the data it gets.}
 \item{\code{version}:}{Version number of \code{mice} package that
 created the object.}
 \item{\code{date}:}{Date at which the object was created.}
-\item{\code{store}:}{A string, indicating the type of mids object.}
 }
 }
 
 \section{LoggedEvents}{
 
 The \code{loggedEvents} entry is a matrix with five columns containing a
-record of automatic removal tasks. It is \code{NULL} is no record was
+record of automatic removal actions. It is \code{NULL} is no action was
 made.  At initialization the program removes constant variables, and
 removes variables to cause collinearity.
-During iteration, the program does the following tasks:
+During iteration, the program does the following actions:
 \itemize{
 \item One or more variables that are linearly dependent are removed
 (for categorical data, a 'variable' corresponds to a dummy variable)
 \item  Proportional odds regression imputation that does not converge
 and is replaced by \code{polyreg}.
+\item A ridge penalty is added because the predictors are (nearly)
+multi-collinear, so that the imputation model can be estimated. See
+\code{\link{estimice}} for common causes.
 }
 
 Explanation of elements in \code{loggedEvents}:
@@ -343,7 +370,7 @@ generic functions: \code{print}, \code{summary}, \code{plot}.
 
 \section{Plot}{
 
-The \code{plot()} metho plots the trace lines of the MICE algorithm.
+The \code{plot()} method plots the trace lines of the MICE algorithm.
 The \code{plot} method for a \code{mids} object plots the mean imputed
 value per imputation and the mean standard deviation of the imputed
 values against the iteration number for each of the $m$ replications.
@@ -375,8 +402,6 @@ imp <- mids(
   formulas = list(a = a ~ b, b = b ~ a),
   post = NULL,
   blots = NULL,
-  tasks = NULL,
-  models = NULL,
   ignore = logical(nrow(data)),
   seed = 123,
   iteration = 1,

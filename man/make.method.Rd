@@ -8,7 +8,6 @@ make.method(
   data,
   where = make.where(data),
   blocks = make.blocks(data),
-  tasks = NULL,
   defaultMethod = c("pmm", "logreg", "polyreg", "polr")
 )
 }
@@ -16,15 +15,7 @@ make.method(
 \item{data}{A data frame or a matrix containing the incomplete data.  Missing
 values are coded as \code{NA}.}
 
-\item{where}{A data frame or matrix with logicals of the same dimensions
-as \code{data} indicating where in the data the imputations should be
-created. The default, \code{where = is.na(data)}, specifies that the
-missing data should be imputed. The \code{where} argument may be used to
-overimpute observed data, or to skip imputations for selected missing values.
-Note: Imputation methods that generate imptutations outside of
-\code{mice}, like \code{mice.impute.panImpute()} may depend on a complete
-predictor space. In that case, a custom \code{where} matrix can not be
-specified.}
+\item{where}{Not used. Kept for compatibility.}
 
 \item{blocks}{List of vectors with variable names per block. List elements
 may be named to identify blocks. Variables within a block are
@@ -37,23 +28,6 @@ fully conditional specification (FCS) by univariate models
 matrix are set to \code{FALSE} of variables that are not block members.
 A variable may appear in multiple blocks. In that case, it is
 effectively re-imputed each time that it is visited.}
-
-\item{tasks}{A character vector specifying the task to perform for
-each imputation block. The available options are:
-\describe{
-\item{"impute"}{Estimate parameters, generates imputations and store
-the original data plus imputations, but not the imputation model
-(classic MICE behavior).}
-\item{"train" }{Estimate parameters, generate imputations and
-store the original data, the imputations and the imputation model.}
-\item{"fill"}{Apply a previously trained imputation model to fill
-imputations, without re-estimating parameters.}
-}
-This argument can be specified as a named vector, where names correspond
-to variables and values specify the task for each variable. If a
-single value is provided, it applies to the variables in all blocks. The
-length of the vector must match the number of variables present in the
-blocks. The default is \code{"impute"}.}
 
 \item{defaultMethod}{A vector of length 4 containing the default
 imputation methods for 1) numeric data, 2) factor data with 2 levels, 3)
@@ -70,25 +44,18 @@ Vector of \code{length(blocks)} element with method names
 \description{
 This helper function creates a valid \code{method} vector. The
 \code{method} vector is an argument to the \code{mice} function that
-specifies the imputation method for each block.
+specifies the method for each block.
 }
 \details{
-A method is assigned to every variable whose type can be imputed,
-regardless of whether the current data contain missing values. This is
-intentional: the same \code{mice()} setup can be re-used across tasks
-(see the \code{tasks} argument). For example, a model trained on complete
-data (\code{task = "train"}) retains its method so that it can later be
-applied to new data that do have missing values (\code{task = "fill"}).
-
-Under the default \code{task = "impute"}, variables with nothing to impute
-according to the \code{where} matrix receive an empty string \code{""},
-preserving the behaviour of earlier versions. Under \code{"train"} and
-\code{"fill"} tasks the method is kept regardless of missingness in the
-current data.
-
-To find out which variables have missing values in the current data, use
-\code{mids$nmis} after running \code{mice()}, or
-\code{colSums(is.na(data))} beforehand.
+Every block gets the default method for the type of its variables,
+also a block without missing data. \code{mice()} does not call the
+method of a block without cells to impute, so the method has no effect
+there, except when \code{\link{mice.mids}()} imputes \code{newdata}.
+\code{Date}, \code{POSIXct} and \code{difftime} variables get the method
+for numeric data. A block with a variable of a type that \code{mice}
+cannot impute, such as character, gets the empty method \code{""}.
+In mice 3.20.1 and earlier, \code{make.method()} gave the empty method
+to blocks without cells to impute.
 }
 \examples{
 make.method(nhanes2)

@@ -1,95 +1,136 @@
-# bipd
+# autoReg (0.3.5)
 
-<details>
+* GitHub: <https://github.com/cardiomoon/autoReg>
+* Email: <mailto:cardiomoon@gmail.com>
+* GitHub mirror: <https://github.com/cran/autoReg>
 
-* Version: 0.3
-* GitHub: NA
-* Source code: https://github.com/cran/bipd
-* Date/Publication: 2022-06-05 16:10:05 UTC
-* Number of recursive dependencies: 152
-
-Run `revdepcheck::revdep_details(, "bipd")` for more info
-
-</details>
+Run `revdepcheck::revdep_details(, "autoReg")` for more info
 
 ## Newly broken
 
-*   checking dependencies in R code ...sh: line 1: 68994 Segmentation fault: 11  R_DEFAULT_PACKAGES=NULL '/Library/Frameworks/R.framework/Resources/bin/R' --vanilla --no-echo 2>&1 < '/var/folders/5_/g85d42yj50b6lrjq4rzjzg8w0000gn/T//RtmpRR1uev/file10a3acf967c2'
-    ```
-     NOTE
-    
-     *** caught segfault ***
-    address 0x656d756c6f562f6d, cause 'invalid permissions'
-    
-    Traceback:
-     1: dyn.load(file, DLLpath = DLLpath, ...)
-     2: library.dynam(lib, package, package.lib)
-     3: loadNamespace(j <- i[[1L]], c(lib.loc, .libPaths()), versionCheck = vI[[j]])
-     4: asNamespace(ns)
-    ...
-     7: withCallingHandlers(expr, message = function(c) if (inherits(c,     classes)) tryInvokeRestart("muffleMessage"))
-     8: suppressMessages(loadNamespace(p))
-     9: withCallingHandlers(expr, warning = function(w) if (inherits(w,     classes)) tryInvokeRestart("muffleWarning"))
-    10: suppressWarnings(suppressMessages(loadNamespace(p)))
-    11: doTryCatch(return(expr), name, parentenv, handler)
-    12: tryCatchOne(expr, names, parentenv, handlers[[1L]])
-    13: tryCatchList(expr, classes, parentenv, handlers)
-    14: tryCatch(suppressWarnings(suppressMessages(loadNamespace(p))),     error = function(e) e)
-    15: tools:::.check_packages_used(package = "bipd")
-    An irrecoverable exception occurred. R is aborting now ...
-    ```
-
-## Newly fixed
-
-*   checking dependencies in R code ...sh: line 1: 68915 Segmentation fault: 11  R_DEFAULT_PACKAGES=NULL '/Library/Frameworks/R.framework/Resources/bin/R' --vanilla --no-echo 2>&1 < '/var/folders/5_/g85d42yj50b6lrjq4rzjzg8w0000gn/T//RtmpOL3iVt/file109d29daaa65'
-    ```
-     NOTE
-    
-     *** caught segfault ***
-    address 0x656d756c6f562f6d, cause 'invalid permissions'
-    
-    Traceback:
-     1: dyn.load(file, DLLpath = DLLpath, ...)
-     2: library.dynam(lib, package, package.lib)
-     3: loadNamespace(j <- i[[1L]], c(lib.loc, .libPaths()), versionCheck = vI[[j]])
-     4: asNamespace(ns)
-    ...
-     7: withCallingHandlers(expr, message = function(c) if (inherits(c,     classes)) tryInvokeRestart("muffleMessage"))
-     8: suppressMessages(loadNamespace(p))
-     9: withCallingHandlers(expr, warning = function(w) if (inherits(w,     classes)) tryInvokeRestart("muffleWarning"))
-    10: suppressWarnings(suppressMessages(loadNamespace(p)))
-    11: doTryCatch(return(expr), name, parentenv, handler)
-    12: tryCatchOne(expr, names, parentenv, handlers[[1L]])
-    13: tryCatchList(expr, classes, parentenv, handlers)
-    14: tryCatch(suppressWarnings(suppressMessages(loadNamespace(p))),     error = function(e) e)
-    15: tools:::.check_packages_used(package = "bipd")
-    An irrecoverable exception occurred. R is aborting now ...
-    ```
-
-## In both
+*   checking examples ... ERROR
+     ```
+     ...
+     Warning: Number of logged events: 1
+     Error in `mutate()`:
+     ℹ In argument: `lower = exp(.data$`2.5 %`)`.
+     Caused by error in `` .data$`2.5 %` ``:
+     ! Column `2.5 %` not found in `.data`.
+     Backtrace:
+          ▆
+       1. ├─autoReg::autoReg(fit, uni = FALSE, imputed = TRUE)
+       2. ├─autoReg:::autoReg.glm(fit, uni = FALSE, imputed = TRUE)
+       3. │ └─autoReg::autoReg_sub(fit = x, ...)
+       4. │   └─autoReg::imputedReg(fit2, data = data1, ...)
+       5. │     └─... %>% ...
+       6. ├─dplyr::mutate(...)
+       7. ├─dplyr:::mutate.data.frame(...)
+       8. │ └─dplyr:::mutate_cols(.data, dplyr_quosures(...), by)
+       9. │   ├─base::withCallingHandlers(...)
+      10. │   └─dplyr:::mutate_col(dots[[i]], data, mask, new_columns)
+      11. │     └─mask$eval_all_mutate(quo)
+      12. │       └─dplyr (local) eval()
+      13. ├─2.5 %
+      14. ├─rlang:::`$.rlang_data_pronoun`(.data, `2.5 %`)
+      15. │ └─rlang:::data_pronoun_get(...)
+      16. └─rlang:::abort_data_pronoun(x, call = y)
+      17.   └─rlang::abort(msg, "rlang_error_data_pronoun_not_found", call = call)
+     Execution halted
+     ```
 
 *   checking running R code from vignettes ...
-    ```
-      ‘IPD-meta-analysis-with-missing-data.Rmd’ using ‘UTF-8’... failed
-      ‘IPD-meta-analysis.Rmd’ using ‘UTF-8’... failed
-      ‘Imputing-missing-values-in-IPD.Rmd’ using ‘UTF-8’... OK
-     ERROR
-    Errors in running code in vignettes:
-    when running code in ‘IPD-meta-analysis-with-missing-data.Rmd’
-      ...
-    +     X <- with(current.data, apply(current.data[, c(" ..." ... [TRUNCATED] 
-    
-      When sourcing ‘IPD-meta-analysis-with-missing-data.R’:
-    ...
-    +     n.iter = 5000)
-    
-      When sourcing ‘IPD-meta-analysis.R’:
-    Error: .onLoad failed in loadNamespace() for 'rjags', details:
-      call: dyn.load(file, DLLpath = DLLpath, ...)
-      error: unable to load shared object '/Users/buurensv/Dropbox/Package/mice/mice/revdep/library.noindex/bipd/rjags/libs/rjags.so':
-      dlopen(/Users/buurensv/Dropbox/Package/mice/mice/revdep/library.noindex/bipd/rjags/libs/rjags.so, 0x000A): Library not loaded: /usr/local/lib/libjags.4.dylib
-      Referenced from: <337070A2-BC15-3117-B643-96612554E437> /Users/buurensv/Dropbox/Package/mice/mice/revdep/library.noindex/bipd/rjags/libs/rjags.so
-      Reason: tried: '/usr/local/lib/libjags.4.dylib' (mach-o file, but is an incompatible architecture (have 'x86_64', need 'arm64e' or 'arm64')), '/System/Volumes/Preboot/Cryptexes/OS/usr/local/lib/libjags.4.dylib' (no such file), '/usr/local/lib/libjags.4.dylib' (mach-o file, but is an incompatible architecture (have 'x86_64', need 'arm64e' or 'arm64')), '/Library/Frameworks/R.framework/Resources/lib/libjags.4.dylib' (no such file), '/Library/Java/
-    Execution halted
-    ```
+     ```
+     ...
+     Errors in running code in vignettes:
+     when running code in ‘Automatic_Regression_Modeling.Rmd’
+       ...
+       ..$ n           : chr [1:35] "(N=1)" "(N=3)" "(N=1)" "(N=4)" ...
+      - attr(*, "yvars")= chr "Sepal.Length"
+     
+     > fit2 = imputedReg(fit1, m = 20, seed = 1234)
+     
+       When sourcing ‘Automatic_Regression_Modeling.R’:
+     Error: ℹ In argument: `lower = .data$`2.5 %``.
+     Caused by error in `` .data$`2.5 %` ``:
+     ! Column `2.5 %` not found in `.data`.
+     Execution halted
+     when running code in ‘Getting_started.Rmd’
+       ...
+      - attr(*, "model")= chr "glm"
+     
+     > autoReg(fit, imputed = TRUE) %>% myft()
+     Warning: Number of logged events: 5
+     
+       When sourcing ‘Getting_started.R’:
+     Error: ℹ In argument: `lower = exp(.data$`2.5 %`)`.
+     Caused by error in `` .data$`2.5 %` ``:
+     ! Column `2.5 %` not found in `.data`.
+     Execution halted
+     ```
+
+# basecamb (1.1.5)
+
+* GitHub: <https://github.com/codeblue-team/basecamb>
+* Email: <mailto:peter@kmarquardt.de>
+* GitHub mirror: <https://github.com/cran/basecamb>
+
+Run `revdepcheck::revdep_details(, "basecamb")` for more info
+
+## Newly broken
+
+*   checking tests ...
+     ```
+       Running ‘testthat.R’
+      ERROR
+     Running the tests in ‘tests/testthat.R’ failed.
+     Last 13 lines of output:
+       0 out of 5 global p-values were smaller than 0.05
+       [ FAIL 1 | WARN 0 | SKIP 0 | PASS 83 ]
+       
+       ══ Failed tests ════════════════════════════════════════════════════════════════
+       ── Failure ('test_cox.zph.mids.R:13:3'): cox.zph.mids handles cases correctly ──
+       Expected `mean(cox.zph.mids(cox_mod, imputed_data))` to equal 0.6588979.
+       Differences:
+         `actual`: 0.672
+       `expected`: 0.659
+       
+       
+       [ FAIL 1 | WARN 0 | SKIP 0 | PASS 83 ]
+       Error:
+       ! Test failures.
+       Execution halted
+     ```
+
+# parameters (0.30.0)
+
+* GitHub: <https://github.com/easystats/parameters>
+* Email: <mailto:officialeasystats@gmail.com>
+* GitHub mirror: <https://github.com/cran/parameters>
+
+Run `revdepcheck::revdep_details(, "parameters")` for more info
+
+## Newly broken
+
+*   checking tests ...
+     ```
+       Running ‘testthat.R’
+      ERROR
+     Running the tests in ‘tests/testthat.R’ failed.
+     Last 13 lines of output:
+       • TODO: fix this test (1): 'test-model_parameters.lqmm.R:40:3'
+       • empty test (2): 'test-wrs2.R:69:1', 'test-wrs2.R:81:1'
+       
+       ══ Failed tests ════════════════════════════════════════════════════════════════
+       ── Failure ('test-pool_parameters.R:10:3'): pooled parameters ──────────────────
+       Expected `pp$df_error` to equal `c(9.2225, 8.1903, 3.6727, 10.264, 6.4385)`.
+       Differences:
+         `actual`: 13.73 7.35 11.68  8.68 10.88
+       `expected`:  9.22 8.19  3.67 10.26  6.44
+       
+       
+       [ FAIL 1 | WARN 2 | SKIP 138 | PASS 925 ]
+       Error:
+       ! Test failures.
+       Execution halted
+     ```
 

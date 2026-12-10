@@ -10,8 +10,9 @@ cran-comments.md
 cran-comments.Rmd
 changes_mice*
 ^data-raw$
-.png
-^script/
+^[^/]*\.png$
+^man/figures/MICE_sticker_SMALL\.png$
+^script$
 ^CODE_OF_CONDUCT*
 ^mice\.Rproj$
 vignettes/
@@ -21,3 +22,10 @@ vignettes/
 ^LICENSE\.md$
 ^\.github$
 ^CRAN-SUBMISSION$
+^scratch$
+^Rplots\.pdf$
+^\.claude$
+^\.git$
+^air\.toml$
+^\.vscode$
+^codecov\.yml$

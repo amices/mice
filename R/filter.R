@@ -33,8 +33,6 @@ dplyr::filter
 #' \code{formulas}  \tab Equals \code{.data$formulas}\cr
 #' \code{post}      \tab Equals \code{.data$post}\cr
 #' \code{blots}     \tab Equals \code{.data$blots}\cr
-#' \code{tasks} \tab Equals \code{.data$tasks}\cr
-#' \code{models}    \tab Equals \code{.data$models}\cr
 #' \code{ignore}    \tab Select positions in \code{.data$ignore} for which \code{include == TRUE}\cr
 #' \code{seed}            \tab Equals \code{.data$seed}\cr
 #' \code{iteration}       \tab Equals \code{.data$iteration}\cr
@@ -42,6 +40,9 @@ dplyr::filter
 #' \code{chainMean}       \tab Set to \code{NULL}\cr
 #' \code{chainVar}        \tab Set to \code{NULL}\cr
 #' \code{loggedEvents}    \tab Equals \code{.data$loggedEvents}\cr
+#' \code{future}          \tab Equals \code{.data$future}\cr
+#' \code{chainSeed}       \tab Equals \code{.data$chainSeed}\cr
+#' \code{cycleState}      \tab Equals \code{.data$cycleState}\cr
 #' \code{version}    \tab Replaced with current version\cr
 #' \code{date}       \tab Replaced with current date
 #' }
@@ -79,10 +80,8 @@ filter.mids <- function(.data, ..., .preserve = FALSE) {
   predictorMatrix <- .data$predictorMatrix
   visitSequence <- .data$visitSequence
   formulas <- .data$formulas
-  calltypes <- .data$calltypes
+  calltype <- .data$calltype
   blots <- .data$blots
-  tasks <- .data$tasks
-  models <- .data$models
   post <- .data$post
   seed <- .data$seed
   iteration <- .data$iteration
@@ -92,7 +91,7 @@ filter.mids <- function(.data, ..., .preserve = FALSE) {
   # Components that need to be subset
   data <- .data$data[include, ]
   ignore <- .data$ignore[include]
-  where <- .data$where[include, ]
+  where <- .data$where[include, , drop = FALSE]
 
   imp <- vector("list", length(.data$imp))
   names(imp) <- names(.data$imp)
@@ -121,18 +120,19 @@ filter.mids <- function(.data, ..., .preserve = FALSE) {
     predictorMatrix = predictorMatrix,
     visitSequence = visitSequence,
     formulas = formulas,
-    calltypes = calltypes,
+    calltype = calltype,
     post = post,
     blots = blots,
-    tasks = tasks,
-    models = models,
     ignore = ignore,
     seed = seed,
     iteration = iteration,
     lastSeedValue = lastSeedValue,
     chainMean = chainMean,
     chainVar = chainVar,
-    loggedEvents = loggedEvents
+    loggedEvents = loggedEvents,
+    future = .data$future,
+    chainSeed = .data$chainSeed,
+    cycleState = .data$cycleState
   )
   return(midsobj)
 }

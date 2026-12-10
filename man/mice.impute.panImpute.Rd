@@ -66,7 +66,9 @@ method <- c("panImpute", "pmm")
 ini <- mice(nhanes, blocks = blocks, method = method, maxit = 0)
 pred <- ini$pred
 pred["B1", "hyp"] <- -2
-imp <- mice(nhanes, blocks = blocks, method = method, pred = pred, maxit = 1)
+if (requireNamespace("mitml", quietly = TRUE)) {
+  imp <- mice(nhanes, blocks = blocks, method = method, pred = pred, maxit = 1)
+}
 }
 \references{
 Grund S, Luedtke O, Robitzsch A (2016). Multiple
@@ -83,8 +85,8 @@ Journal of Computational and Graphical Statistics, 11, 437-457.
 \seealso{
 \code{\link[mitml]{panImpute}}
 
-Other multivariate-2l: 
-\code{\link{mice.impute.jomoImpute}()}
+Other multivariate-2l:
+\code{\link[=mice.impute.jomoImpute]{mice.impute.jomoImpute()}}
 }
 \author{
 Stef van Buuren, 2018, building on work of Simon Grund,

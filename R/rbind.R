@@ -44,11 +44,8 @@ rbind.mids <- function(x, y = NULL, ...) {
   method <- x$method
   post <- x$post
   formulas <- x$formulas
-  calltypes <- x$calltypes
+  calltype <- x$calltype
   blots <- x$blots
-  tasks <- x$tasks
-  models <- x$models
-  store <- x$store
   predictorMatrix <- x$predictorMatrix
   visitSequence <- x$visitSequence
 
@@ -75,19 +72,19 @@ rbind.mids <- function(x, y = NULL, ...) {
     predictorMatrix = predictorMatrix,
     visitSequence = visitSequence,
     formulas = formulas,
-    calltypes = calltypes,
+    calltype = calltype,
     post = post,
     blots = blots,
-    tasks = tasks,
-    models = models,
-    store = store,
     ignore = ignore,
     seed = seed,
     iteration = iteration,
     lastSeedValue = lastSeedValue,
     chainMean = chainMean,
     chainVar = chainVar,
-    loggedEvents = loggedEvents
+    loggedEvents = loggedEvents,
+    future = x$future,
+    chainSeed = x$chainSeed,
+    cycleState = x$cycleState
   )
   return(midsobj)
 }
@@ -132,14 +129,8 @@ rbind.mids.mids <- function(x, y, call) {
   method <- x$method
   post <- x$post
   formulas <- x$formulas
-  calltypes <- x$calltypes
+  calltype <- x$calltype
   blots <- x$blots
-  tasks <- x$tasks
-  models <- x$models
-  store <- x$store
-  if (y$store != store) {
-    store <- "train"
-  }
   ignore <- c(x$ignore, y$ignore)
   predictorMatrix <- x$predictorMatrix
   visitSequence <- x$visitSequence
@@ -185,19 +176,19 @@ rbind.mids.mids <- function(x, y, call) {
     predictorMatrix = predictorMatrix,
     visitSequence = visitSequence,
     formulas = formulas,
-    calltypes = calltypes,
+    calltype = calltype,
     post = post,
     blots = blots,
-    tasks = tasks,
-    models = models,
-    store = store,
     ignore = ignore,
     seed = seed,
     iteration = iteration,
     lastSeedValue = lastSeedValue,
     chainMean = chainMean,
     chainVar = chainVar,
-    loggedEvents = loggedEvents
+    loggedEvents = loggedEvents,
+    future = x$future,
+    chainSeed = x$chainSeed,
+    cycleState = x$cycleState
   )
   return(midsobj)
 }

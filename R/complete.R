@@ -91,12 +91,6 @@ complete.mids <- function(
   if (!is.mids(data)) {
     stop("'data' not of class 'mids'")
   }
-  if (data$store == "train_compact") {
-    stop(paste(
-      "Cannot complete compact training object.\n",
-      "Set 'compact = FALSE' to preserve training data and imputations."
-    ))
-  }
   order <- match.arg(order)
 
   m <- as.integer(data$m)
@@ -170,18 +164,28 @@ single.complete <- function(data, where, imp, ell) {
   if (is.null(where)) {
     where <- is.na(data)
   }
-  idx <- intersect(seq_len(ncol(data)), match(names(imp), colnames(data)))
+  where <- matrix(
+    where,
+    nrow = nrow(data),
+    ncol = ncol(data),
+    dimnames = dimnames(where)
+  )
+  idx <- seq_len(ncol(data))[apply(where, 2, any)]
   for (j in idx) {
-    varname <- colnames(data)[j]
-    if (is.null(imp[[varname]])) {
-      data[where[, varname], varname] <- NA
+    if (is.null(imp[[j]])) {
+      data[where[, j], j] <- NA
     } else {
-      if (sum(where[, varname]) == nrow(imp[[varname]])) {
-        data[where[, varname], varname] <- imp[[varname]][, ell]
+      values <- imp[[j]][, ell]
+      if (is.logical(data[[j]])) {
+        values <- as.logical(values)
+      }
+      if (sum(where[, j]) == nrow(imp[[j]])) {
+        # assume equal length
+        data[where[, j], j] <- values
       } else {
-        data[as.numeric(rownames(imp[[varname]])), varname] <- imp[[varname]][,
-          ell
-        ]
+        # index by rowname
+        rows <- match(rownames(imp[[j]]), rownames(data))
+        data[rows, j] <- values
       }
     }
   }

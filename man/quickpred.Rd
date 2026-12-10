@@ -10,8 +10,7 @@ quickpred(
   minpuc = 0,
   include = "",
   exclude = "",
-  method = "pearson",
-  ...
+  method = "pearson"
 )
 }
 \arguments{
@@ -36,8 +35,6 @@ excluded as a predictor.}
 \item{method}{A string specifying the type of correlation. Use
 \code{'pearson'} (default), \code{'kendall'} or \code{'spearman'}. Can be
 abbreviated.}
-
-\item{...}{Not used.}
 }
 \value{
 A square binary matrix of size \code{ncol(data)}.
@@ -77,6 +74,12 @@ variables. Setting a high values for can be useful for auxiliary, less
 important, variables. The set of predictor for those variables can remain
 relatively small. Using a square matrix extends the idea to the columns, so
 that one can also apply cellwise thresholds.
+
+Variables without missing data get their predictors in the same way, from
+the correlations among the data. Their rows are not used unless the
+\code{where} argument of \code{\link{mice}()} asks to impute observed
+values. Earlier versions set these rows to zero, so that such variables
+were then imputed without any predictor.
 }
 \note{
 \code{quickpred()} uses \code{\link[base]{data.matrix}} to convert
@@ -116,6 +119,6 @@ Software}, \bold{45}(3), 1-67. \doi{10.18637/jss.v045.i03}
 \code{\link{mice}}, \code{\link[=mids-class]{mids}}
 }
 \author{
-Stef van Buuren, Aug 2009, 2024
+Stef van Buuren, Aug 2009
 }
 \keyword{misc}
