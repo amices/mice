@@ -1,3 +1,17 @@
+# mice 3.20.4.9000
+
+### New features
+
+* **Approximate Bayesian bootstrap for predictive mean matching.**
+  `mice.impute.pmm()` gains the argument `abb`. With `abb = TRUE`, each
+  imputation bootstraps the observed cases, both to estimate the regression
+  weights and as donors. This accounts for the uncertainty about the donors,
+  which otherwise leads to confidence intervals that are too narrow if there
+  are many missing values and few predictors (#757, #758). The default
+  `abb = FALSE` produces the same imputations as before. Set for one variable
+  by `blots = list(bmi = list(abb = TRUE))`. See `?mice.impute.pmm` for when
+  to use it.
+
 # mice 3.20.4
 
 ### Breaking changes
