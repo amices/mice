@@ -1,5 +1,19 @@
 # mice 3.20.4.9000
 
+### Breaking changes
+
+* **Factor levels keep their order in the imputation model.**
+  `mice.impute.logreg()`, `mice.impute.polyreg()`, `mice.impute.polr()` and
+  `mice.impute.mnar.logreg()` sorted the levels of unordered factors
+  alphabetically. Two methods gave unexpected results if the levels were
+  in a different order, e.g. `yes`, `no`. In `mnar.logreg`, the shift `ums`
+  applied to the wrong level, so it worked in the opposite direction. In
+  `polr`, an unordered factor with levels `low`, `mid`, `high` was modelled
+  in the order `high`, `low`, `mid`. Imputations will differ from previous
+  versions for unordered factors with levels that are not in alphabetical
+  order. For `logreg` and `polyreg`, the distribution of the imputations is
+  essentially the same.
+
 ### New features
 
 * **Approximate Bayesian bootstrap for predictive mean matching.**
