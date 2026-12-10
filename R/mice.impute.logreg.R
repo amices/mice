@@ -195,7 +195,8 @@ augment <- function(y, ry, x, wy, maxcat = 50) {
     if (is.ordered(y)) {
       ordered(levels(y)[c(y, e)], levels = levels(y))
     } else {
-      as.factor(levels(y)[c(y, e)])
+      # keep the order of the levels, without unobserved levels
+      factor(levels(y)[c(y, e)], levels = levels(y)[icod])
     }
   } else {
     c(y, e)
