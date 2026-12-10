@@ -5,6 +5,8 @@
 <!-- badges: start -->
 
 [![CRAN_Status_Badge](https://www.r-pkg.org/badges/version/mice)](https://cran.r-project.org/package=mice)
+[![CRAN downloads per
+month](https://cranlogs.r-pkg.org/badges/mice)](https://cran.r-project.org/package=mice)
 [![CRAN
 downloads](https://cranlogs.r-pkg.org/badges/grand-total/mice)](https://cran.r-project.org/package=mice)
 [![R-CMD-check](https://github.com/amices/mice/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/amices/mice/actions/workflows/R-CMD-check.yaml)
