@@ -1,3 +1,51 @@
+# mice 3.20.3.9000
+
+### Breaking changes
+
+* **Categorical and tree methods now incorporate parameter uncertainty.**
+  `mice.impute.polyreg()`, `mice.impute.polr()`, `mice.impute.lda()` and
+  `mice.impute.cart()` used the same fitted model in every imputation, so
+  the imputations varied too little. These methods now fit the model to a
+  bootstrap sample of the observed cases. Imputations will differ from
+  previous versions. For `polyreg` and `polr`, the bootstrap leaves out the
+  augmented records, so a rare category cannot disappear from the model.
+  Set `bootstrap = FALSE` for the old behaviour, e.g. by
+  `blots = list(age = list(bootstrap = FALSE))`.
+
+  The table gives the coverage of the 95% confidence interval in a
+  simulation with and without the bootstrap (600 replications, `n = 100`,
+  `m = 20`, 50% of the outcome missing at random given a complete covariate).
+  The mean is the proportion of the first category, or the mean of a numeric
+  outcome. The slope is from a linear regression of the covariate on the
+  indicator of the first category, or of a numeric outcome on the covariate.
+
+  | Method           | Mean, without | Mean, with | Slope, without | Slope, with |
+  |------------------|--------------:|-----------:|---------------:|------------:|
+  | `polyreg`        |         0.938 |      0.955 |          0.903 |       0.938 |
+  | `polr`           |         0.933 |      0.957 |          0.945 |       0.965 |
+  | `lda`            |         0.923 |      0.945 |          0.908 |       0.948 |
+  | `cart` (factor)  |         0.892 |      0.963 |          0.870 |       0.957 |
+  | `cart` (numeric) |         0.902 |      0.967 |          0.810 |       0.910 |
+
+  The coverage for the slope of numeric `cart` remains below 0.95 because the
+  slope is biased towards zero, both with and without the bootstrap.
+
+* `augment()` no longer skips data augmentation when there is exactly one
+  missing value. This changes imputations by `logreg`, `mnar.logreg`,
+  `polyreg` and `polr` for variables with one missing value, and prevents
+  extreme estimates under perfect prediction.
+
+### Bug fixes
+
+* `mice.impute.polyreg()` and `mice.impute.polr()` swapped the two
+  probabilities for an outcome with two categories when there was exactly one
+  value to impute.
+
+* `mice.impute.lda()` assigned wrong labels if the outcome had a category
+  without observations.
+
+* `mice.impute.polr()` failed if there were no predictors.
+
 # mice 3.20.3
 
 ### New features
