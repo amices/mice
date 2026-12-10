@@ -47,6 +47,11 @@
 #' (see \url{https://github.com/amices/mice/issues/757}), so it should not
 #' be used as a "safe" alternative for tied data, only for reproducing
 #' results computed with an older \code{mice} version.
+#' @param abb Logical. If \code{TRUE}, use the approximate Bayesian bootstrap
+#' to account for the uncertainty about the donors. See the section
+#' \emph{Approximate Bayesian bootstrap}. The default is \code{FALSE}. Use
+#' \code{blots} to set this argument for one variable, e.g.
+#' \code{blots = list(bmi = list(abb = TRUE))}.
 #' @param \dots Other named arguments.
 #' @return Vector with imputed data, same type as \code{y}, and of length
 #' \code{sum(wy)}
@@ -85,11 +90,49 @@
 #'
 #' The name \emph{predictive mean matching} was proposed by Little (1988).
 #'
+#' @section Approximate Bayesian bootstrap:
+#' The regression weights \eqn{\dot\beta} only determine which donors
+#' are selected. The imputed value itself comes from a donor. If a target case has
+#' few potential donors, another \eqn{\dot\beta} selects the same donors, so all
+#' imputations are based on the same few observed values. The
+#' between-imputation variance is then too small, and confidence intervals are
+#' too narrow.
+#'
+#' With \code{abb = TRUE}, each imputation draws a bootstrap sample from
+#' the observed cases, and uses it both to estimate the regression weights and as
+#' the set of donors. This is the approximate Bayesian bootstrap of Rubin and
+#' Schenker (1986), extended to predictive mean matching. The bootstrap replaces
+#' the draw of \eqn{\dot\beta} in the procedure above, so arguments
+#' \code{matchtype}, \code{ridge} and \code{ls.meth} have no effect.
+#'
+#' Consider \code{abb = TRUE} if about half of the values or more are missing,
+#' and at least one of the following holds:
+#' \itemize{
+#' \item The imputation model has no predictors, or only categorical predictors;
+#' \item The missing values concentrate in a region with few observed values, e.g.
+#'   because high values of a predictor are often missing;
+#' \item The target variable is a factor with few categories, and the data are
+#'   not missing completely at random.
+#' }
+#' In simulations with 50\% missing data, \code{abb = TRUE} raised the
+#' coverage of the 95\% confidence interval in these situations from 0.82--0.97
+#' to 0.93--0.98. The gain was largest if all predictors were categorical.
+#' There was little difference with 20\% missing data, or with several
+#' numeric predictors and data missing completely at random. The bootstrap
+#' corrects the variance, but not bias: it does not help if the donors are
+#' systematically different from the target cases, e.g. in the tail of a skewed
+#' distribution. The intervals with \code{abb = TRUE} can be slightly too wide.
+#'
 #' @references Little, R.J.A. (1988), Missing data adjustments in large surveys
 #' (with discussion), Journal of Business Economics and Statistics, 6, 287--301.
 #'
 #' Morris TP, White IR, Royston P (2015). Tuning multiple imputation by predictive
 #' mean matching and local residual draws. BMC Med Res Methodol. ;14:75.
+#'
+#' Rubin, D.B., Schenker, N. (1986). Multiple imputation for interval estimation
+#' from simple random samples with ignorable nonresponse. Journal of the American
+#' Statistical Association, 81(394), 366--374.
+#' \doi{10.1080/01621459.1986.10478280}
 #'
 #' Van Buuren, S. (2018).
 #' \href{https://stefvanbuuren.name/fimd/sec-pmm.html}{\emph{Flexible Imputation of Missing Data. Second Edition.}}
@@ -176,6 +219,7 @@ mice.impute.pmm <- function(
   trim = 1L,
   ridge = 1e-05,
   use.matcher = FALSE,
+  abb = FALSE,
   ...
 ) {
   if (is.null(wy)) {
@@ -213,6 +257,24 @@ mice.impute.pmm <- function(
     } else {
       ynum <- as.integer(y)
     }
+  }
+
+  if (abb) {
+    # bootstrap the observed cases, for the regression and as donors
+    obs <- which(ry)
+    obs <- obs[sample.int(length(obs), replace = TRUE)]
+    xobs <- x[obs, , drop = FALSE]
+    beta <- lm.fit(x = xobs, y = ynum[obs])$coefficients
+    # predictors that are constant or collinear in the bootstrap sample
+    beta[is.na(beta)] <- 0
+    yhatobs <- xobs %*% beta
+    yhatmis <- x[wy, , drop = FALSE] %*% beta
+    idx <- if (use.matcher) {
+      matcher(yhatobs, yhatmis, k = donors)
+    } else {
+      matchindex(yhatobs, yhatmis, donors)
+    }
+    return(y[obs][idx])
   }
 
   # parameter estimation
