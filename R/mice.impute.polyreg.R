@@ -7,29 +7,39 @@
 #' @param nnet.maxit Tuning parameter for \code{nnet()}.
 #' @param nnet.trace Tuning parameter for \code{nnet()}.
 #' @param nnet.MaxNWts Tuning parameter for \code{nnet()}.
+#' @param bootstrap A logical indicating whether the model should be fitted to
+#' a bootstrap sample of the observed cases, so that the imputations
+#' incorporate the uncertainty of the model parameters. The default is
+#' \code{TRUE}. The value \code{FALSE} fits the model to the observed cases, as
+#' in \code{mice 3.20.3} and before. Use \code{blots} to set this argument for
+#' one variable.
 #' @return Vector with imputed data, same type as \code{y}, and of length
 #' \code{sum(wy)}
 #' @author Stef van Buuren, Karin Groothuis-Oudshoorn, 2000-2010
 #' @details
 #' The function \code{mice.impute.polyreg()} imputes categorical response
-#' variables by the Bayesian polytomous regression model. See J.P.L. Brand
-#' (1999), Chapter 4, Appendix B.
+#' variables by a polytomous regression model. The uncertainty of the model
+#' parameters is incorporated by the bootstrap.
 #'
 #' By default, unordered factors with more than two levels are imputed by
 #' \code{mice.impute.polyreg()}.
 #'
 #' The method consists of the following steps:
 #' \enumerate{
+#' \item Draw a bootstrap sample from the observed cases
 #' \item Fit categorical response as a multinomial model
-#' \item Compute predicted categories
-#' \item Add appropriate noise to predictions
+#' \item Compute the probability of each category
+#' \item Draw the imputed category from these probabilities
 #' }
 #'
 #' The algorithm of \code{mice.impute.polyreg} uses the function
 #' \code{multinom()} from the \code{nnet} package.
 #'
-#' In order to avoid bias due to perfect prediction, the algorithm augment the
-#' data according to the method of White, Daniel and Royston (2010).
+#' In order to avoid bias due to perfect prediction, the algorithm augments the
+#' data according to the method of White, Daniel and Royston (2010). The
+#' bootstrap resamples the observed cases only. The augmented records are
+#' calculated from the original data and always take part in the fit, so a
+#' rare category cannot disappear from the bootstrap sample.
 #' @seealso \code{\link{mice}}, \code{\link[nnet]{multinom}},
 #' \code{\link[MASS]{polr}}
 #' @references
@@ -59,6 +69,7 @@ mice.impute.polyreg <- function(
   nnet.maxit = 100,
   nnet.trace = FALSE,
   nnet.MaxNWts = 1500,
+  bootstrap = TRUE,
   ...
 ) {
   if (is.null(wy)) {
@@ -68,11 +79,15 @@ mice.impute.polyreg <- function(
   # augment data to evade issues with perfect prediction
   x <- as.matrix(x)
   aug <- augment(y, ry, x, wy)
+  if (bootstrap) {
+    aug <- bootstrap.augmented(aug, ry)
+  }
   x <- aug$x
   y <- aug$y
   ry <- aug$ry
   wy <- aug$wy
   w <- aug$w
+  fitted <- ry & w > 0
 
   fy <- as.factor(y)
   un <- runif(sum(wy))
@@ -91,22 +106,13 @@ mice.impute.polyreg <- function(
 
   fit <- nnet::multinom(
     formula(xy),
-    data = xy[ry, , drop = FALSE],
-    weights = w[ry],
+    data = xy[fitted, , drop = FALSE],
+    weights = w[fitted],
     maxit = nnet.maxit,
     trace = nnet.trace,
     MaxNWts = nnet.MaxNWts,
     ...
   )
   post <- predict(fit, xy[wy, , drop = FALSE], type = "probs")
-  if (sum(wy) == 1) {
-    post <- matrix(post, nrow = 1, ncol = length(post))
-  }
-  if (is.vector(post)) {
-    post <- matrix(c(1 - post, post), ncol = 2)
-  }
-  draws <- un > t(apply(post, 1, cumsum))
-  idx <- 1 + rowSums(draws)
-
-  levels(fy)[idx]
+  draw.categories(post, fit$lev, un)
 }

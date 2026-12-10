@@ -1,3 +1,33 @@
+# mice 3.20.3.9000
+
+### Breaking changes
+
+* **Categorical and tree methods now incorporate parameter uncertainty.**
+  `mice.impute.polyreg()`, `mice.impute.polr()`, `mice.impute.lda()` and
+  `mice.impute.cart()` used the same fitted model in every imputation, so
+  the imputations varied too little. These methods now fit the model to a
+  bootstrap sample of the observed cases. Imputations will differ from
+  previous versions. For `polyreg` and `polr`, the bootstrap leaves out the
+  augmented records, so a rare category cannot disappear from the model.
+  Set `bootstrap = FALSE` for the old behaviour, e.g. by
+  `blots = list(age = list(bootstrap = FALSE))`.
+
+* `augment()` no longer skips data augmentation when there is exactly one
+  missing value. This changes imputations by `logreg`, `mnar.logreg`,
+  `polyreg` and `polr` for variables with one missing value, and prevents
+  extreme estimates under perfect prediction.
+
+### Bug fixes
+
+* `mice.impute.polyreg()` and `mice.impute.polr()` swapped the two
+  probabilities for an outcome with two categories when there was exactly one
+  value to impute.
+
+* `mice.impute.lda()` assigned wrong labels if the outcome had a category
+  without observations.
+
+* `mice.impute.polr()` failed if there were no predictors.
+
 # mice 3.20.3
 
 ### New features

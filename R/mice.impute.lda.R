@@ -3,6 +3,12 @@
 #' Imputes univariate missing data using linear discriminant analysis
 #'
 #' @inheritParams mice.impute.pmm
+#' @param bootstrap A logical indicating whether the model should be fitted to
+#' a bootstrap sample of the observed cases, so that the imputations
+#' incorporate the uncertainty of the model parameters. The default is
+#' \code{TRUE}. The value \code{FALSE} fits the model to the observed cases, as
+#' in \code{mice 3.20.3} and before. Use \code{blots} to set this argument for
+#' one variable.
 #' @param ... Other named arguments. Not used.
 #' @return Vector with imputed data, of type factor, and of length
 #' \code{sum(wy)}
@@ -16,13 +22,15 @@
 #' faster and uses fewer resources than calling the function, but the statistical
 #' properties may not be as good (Brand, 1999).
 #' \code{\link{mice.impute.polyreg}}.
-#' @section Warning: The function does not incorporate the variability of the
-#' discriminant weight, so it is not 'proper' in the sense of Rubin. For small
-#' samples and rare categories in the \code{y}, variability of the imputed data
-#' could therefore be underestimated.
 #'
-#' Added: SvB June 2009 Tried to include bootstrap, but disabled since
-#' bootstrapping may easily lead to constant variables within groups.
+#' The model is fitted to a bootstrap sample of the observed cases in order to
+#' incorporate the uncertainty of the model parameters. The method draws a new
+#' bootstrap sample if \code{lda()} fails, for example because a predictor is
+#' constant within groups. After 25 failures, the model is fitted to
+#' the observed cases.
+#' @section Warning: A rare category can be absent from the bootstrap sample. The
+#' category is then not imputed in that step of the algorithm. Method
+#' \code{"polyreg"} does not have this problem.
 #' @author Stef van Buuren, Karin Groothuis-Oudshoorn, 2000
 #' @seealso \code{\link{mice}}, \code{\link{mice.impute.polyreg}},
 #' \code{\link[MASS]{lda}}
@@ -41,22 +49,30 @@
 #' @family univariate imputation functions
 #' @keywords datagen
 #' @export
-mice.impute.lda <- function(y, ry, x, wy = NULL, ...) {
+mice.impute.lda <- function(y, ry, x, wy = NULL, bootstrap = TRUE, ...) {
   install.on.demand("MASS", ...)
   if (is.null(wy)) {
     wy <- !ry
   }
   fy <- as.factor(y)
 
-  #   SvB June 2009 - take bootstrap sample of training data
-  #   idx <- sample((1:length(y))[ry], size=sum(ry), replace=TRUE)
-  #   x[ry,] <- x[idx,]
-  #   y[ry] <- y[idx]
-  #   end bootstrap
-
-  fit <- MASS::lda(x, fy, subset = ry)
+  obs <- which(ry)
+  fit <- NULL
+  if (bootstrap) {
+    # redraw if lda() fails, e.g. if a predictor is constant within groups
+    for (i in seq_len(25L)) {
+      s <- obs[sample.int(length(obs), replace = TRUE)]
+      fit <- tryCatch(
+        MASS::lda(x[s, , drop = FALSE], factor(fy[s])),
+        error = function(e) NULL
+      )
+      if (!is.null(fit)) break
+    }
+  }
+  if (is.null(fit)) {
+    fit <- MASS::lda(x, fy, subset = ry)
+  }
   post <- predict(fit, x[wy, , drop = FALSE])$posterior
   un <- runif(sum(wy))
-  idx <- 1 + rowSums(un > t(apply(post, 1, cumsum)))
-  levels(fy)[idx]
+  draw.categories(post, colnames(post), un)
 }
