@@ -6,7 +6,8 @@ mice.edit.setup <- function(
   remove.constant = TRUE,
   remove.collinear = TRUE,
   remove_collinear = TRUE,
-  ...
+  ...,
+  filled = character(0)
 ) {
   # legacy handling
   if (!remove_collinear) {
@@ -32,10 +33,12 @@ mice.edit.setup <- function(
   }
 
   varnames <- colnames(data)
+  didlog <- FALSE
 
   # remove constant variables but leave passive variables untouched
   for (j in seq_len(ncol(data))) {
-    if (!is.passive(meth[j])) {
+    # keep variables that are filled by a stored model
+    if (!is.passive(meth[j]) && !varnames[j] %in% filled) {
       d.j <- data[, j]
       v <- if (is.character(d.j)) NA else var(as.numeric(d.j), na.rm = TRUE)
       constant <- if (allow.na) {
@@ -73,6 +76,7 @@ mice.edit.setup <- function(
   } else {
     droplist <- NULL
   }
+  droplist <- setdiff(droplist, filled)
   if (length(droplist) > 0) {
     for (k in seq_along(droplist)) {
       j <- which(varnames %in% droplist[k])

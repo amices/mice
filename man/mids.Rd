@@ -34,6 +34,9 @@ mids(
   future = NULL,
   chainSeed = NULL,
   cycleState = NULL,
+  tasks = NULL,
+  models = NULL,
+  store = "impute",
   version = packageVersion("mice"),
   date = Sys.Date()
 )
@@ -216,6 +219,26 @@ it runs. See the section
 
 \item{cycleState}{Calculated field}
 
+\item{tasks}{Experimental. A character vector with the task for each
+variable in the blocks:
+\describe{
+\item{\code{"impute"}}{Estimate the imputation model and create
+imputations, without storing the model (classic MICE).}
+\item{\code{"train"}}{As \code{"impute"}, and also store the imputation
+model in the \code{models} field of the \code{mids} object.}
+\item{\code{"fill"}}{Create imputations from the stored model in
+\code{models}, without estimating the model.}
+}
+The vector may have names, or be a single value for all variables. The
+default \code{NULL} is the same as \code{"impute"}. The tasks
+\code{"train"} and \code{"fill"} support the methods \code{pmm},
+\code{norm}, \code{logreg}, \code{polyreg} and \code{polr}, and do not
+support date and time variables.}
+
+\item{models}{Calculated field}
+
+\item{store}{Calculated field}
+
 \item{version}{Calculated field}
 
 \item{date}{Calculated field}
@@ -328,6 +351,13 @@ contents of a state belong to the block method. \code{ibind()} joins
 the states of the chains, and \code{rbind()}, \code{cbind()} and
 \code{filter()} keep them unchanged, so a block method must check
 whether a state still fits the data it gets.}
+\item{\code{tasks}:}{The \code{tasks} argument of the \code{mice()}
+function, with one element per variable.}
+\item{\code{models}:}{A list with, for each variable with task
+\code{"train"}, a list of \code{m} imputation models.}
+\item{\code{store}:}{The type of the object: \code{"impute"},
+\code{"train"} (also for a mix of tasks), \code{"train_compact"}
+(without data and imputations) or \code{"fill"} (without models).}
 \item{\code{version}:}{Version number of \code{mice} package that
 created the object.}
 \item{\code{date}:}{Date at which the object was created.}

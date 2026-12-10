@@ -43,9 +43,23 @@
 #' @family univariate imputation functions
 #' @keywords datagen
 #' @export
-mice.impute.logreg <- function(y, ry, x, wy = NULL, ...) {
+mice.impute.logreg <- function(
+  y,
+  ry,
+  x,
+  wy = NULL,
+  ...,
+  task = "impute",
+  model = NULL
+) {
+  check.model.exists(model, task)
   if (is.null(wy)) {
     wy <- !ry
+  }
+
+  if (task == "fill") {
+    x <- cbind(1, as.matrix(x))
+    return(logreg.draw(x[wy, , drop = FALSE], model$beta.dot, model$labels))
   }
 
   # augment data in order to evade perfect prediction
@@ -70,12 +84,24 @@ mice.impute.logreg <- function(y, ry, x, wy = NULL, ...) {
   rv <- t(chol(sym(fit.sum$cov.unscaled)))
   beta.star <- beta + rv %*% rnorm(ncol(rv))
 
-  # draw imputations
-  p <- 1 / (1 + exp(-(x[wy, , drop = FALSE] %*% beta.star)))
+  if (task == "train") {
+    model$setup <- list(method = "logreg", n = sum(ry), task = task)
+    model$beta.hat <- drop(beta)
+    model$beta.dot <- drop(beta.star)
+    # the labels of 0 and 1 in the model
+    model$labels <- levels(y)
+  }
+
+  logreg.draw(x[wy, , drop = FALSE], beta.star, levels(y))
+}
+
+# draw imputations, as a factor if there are labels, or else as 0/1
+logreg.draw <- function(x, beta, labels = NULL) {
+  p <- 1 / (1 + exp(-(x %*% beta)))
   vec <- (runif(nrow(p)) <= p)
   vec[vec] <- 1
-  if (is.factor(y)) {
-    vec <- factor(vec, c(0, 1), levels(y))
+  if (!is.null(labels)) {
+    vec <- factor(vec, c(0, 1), labels)
   }
   vec
 }

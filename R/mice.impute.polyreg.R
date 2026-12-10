@@ -59,10 +59,17 @@ mice.impute.polyreg <- function(
   nnet.maxit = 100,
   nnet.trace = FALSE,
   nnet.MaxNWts = 1500,
-  ...
+  ...,
+  task = "impute",
+  model = NULL
 ) {
+  check.model.exists(model, task)
   if (is.null(wy)) {
     wy <- !ry
+  }
+
+  if (task == "fill") {
+    return(categorical.fill(as.matrix(x)[wy, , drop = FALSE], model))
   }
 
   # augment data to evade issues with perfect prediction
@@ -86,6 +93,11 @@ mice.impute.polyreg <- function(
   # escape with same impute if the dependent does not vary
   cat.has.all.obs <- table(y[ry]) == sum(ry)
   if (any(cat.has.all.obs)) {
+    if (task == "train") {
+      model$setup <- list(method = "polyreg", n = sum(ry), task = task)
+      model$type <- "constant"
+      model$labels <- levels(fy)[cat.has.all.obs]
+    }
     return(rep(levels(fy)[cat.has.all.obs], sum(wy)))
   }
 
@@ -98,6 +110,13 @@ mice.impute.polyreg <- function(
     MaxNWts = nnet.MaxNWts,
     ...
   )
+  if (task == "train") {
+    model$setup <- list(method = "polyreg", n = sum(ry), task = task)
+    store.multinom(model, fit)
+    if (sum(wy) == 0L) {
+      return(character(0))
+    }
+  }
   post <- predict(fit, xy[wy, , drop = FALSE], type = "probs")
   if (sum(wy) == 1) {
     post <- matrix(post, nrow = 1, ncol = length(post))
@@ -109,4 +128,59 @@ mice.impute.polyreg <- function(
   idx <- 1 + rowSums(draws)
 
   levels(fy)[idx]
+}
+
+# Stores the estimates of a multinom fit, one row of beta per category.
+# The first category is the reference.
+store.multinom <- function(model, fit) {
+  beta <- coef(fit)
+  if (!is.matrix(beta)) {
+    beta <- matrix(beta, nrow = 1L, dimnames = list(NULL, names(beta)))
+  }
+  labels <- fit$lev
+  beta <- rbind(0, beta)
+  rownames(beta) <- labels
+  model$type <- "multinom"
+  model$beta.dot <- beta
+  model$labels <- labels
+  invisible(model)
+}
+
+# Stores the estimates of a polr fit. terms are the names of the predictors
+# in the fit. Predictors that polr() dropped get weight 0.
+store.polr <- function(model, fit, terms, xnames) {
+  beta <- stats::setNames(numeric(length(terms)), terms)
+  est <- coef(fit)
+  names(est) <- gsub("`", "", names(est), fixed = TRUE)
+  beta[names(est)] <- est
+  names(beta) <- xnames
+  model$type <- "polr"
+  model$beta.dot <- beta
+  model$zeta.dot <- fit$zeta
+  model$labels <- fit$lev
+  invisible(model)
+}
+
+# Draws imputations from the stored model of a categorical variable, for
+# the rows of x
+categorical.fill <- function(x, model) {
+  if (model$type == "constant") {
+    return(rep(model$labels, nrow(x)))
+  }
+  if (nrow(x) == 0L) {
+    return(character(0))
+  }
+  if (model$type == "multinom") {
+    z <- if (ncol(x) == 0L) matrix(1, nrow(x), 2L) else cbind(1, x)
+    eta <- z %*% t(model$beta.dot)
+    # subtract the maximum to prevent overflow
+    p <- exp(eta - apply(eta, 1L, max))
+    cum <- t(apply(p / rowSums(p), 1L, cumsum))
+  } else {
+    eta <- drop(x %*% model$beta.dot)
+    cum <- cbind(plogis(outer(-eta, model$zeta.dot, "+")), 1)
+  }
+  idx <- 1L + rowSums(runif(nrow(x)) > cum)
+  # cum may be slightly smaller than 1 in the last column
+  model$labels[pmin(idx, length(model$labels))]
 }

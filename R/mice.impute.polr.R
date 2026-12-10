@@ -71,10 +71,17 @@ mice.impute.polr <- function(
   nnet.trace = FALSE,
   nnet.MaxNWts = 1500,
   polr.to.loggedEvents = FALSE,
-  ...
+  ...,
+  task = "impute",
+  model = NULL
 ) {
+  check.model.exists(model, task)
   if (is.null(wy)) {
     wy <- !ry
+  }
+
+  if (task == "fill") {
+    return(categorical.fill(as.matrix(x)[wy, , drop = FALSE], model))
   }
 
   # augment data to evade issues with perfect prediction
@@ -110,6 +117,17 @@ mice.impute.polr <- function(
       MaxNWts = nnet.MaxNWts,
       ...
     )
+  }
+  if (task == "train") {
+    model$setup <- list(method = "polr", n = sum(ry), task = task)
+    if (inherits(fit, "polr")) {
+      store.polr(model, fit, names(xy)[-1L], colnames(x))
+    } else {
+      store.multinom(model, fit)
+    }
+    if (sum(wy) == 0L) {
+      return(character(0))
+    }
   }
   post <- predict(fit, xy[wy, , drop = FALSE], type = "probs")
   if (sum(wy) == 1) {

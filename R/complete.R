@@ -91,6 +91,7 @@ complete.mids <- function(
   if (!is.mids(data)) {
     stop("'data' not of class 'mids'")
   }
+  check.not.compact(data)
   order <- match.arg(order)
 
   m <- as.integer(data$m)

@@ -35,6 +35,10 @@ ibind <- function(x, y) {
   if (!is.mids(y) && !is.mids(x)) {
     stop("Arguments `x` and `y` not of class `mids`")
   }
+  check.not.compact(x, y)
+  if (!identical(get.tasks(x), get.tasks(y))) {
+    stop("Differences detected between `x$tasks` and `y$tasks`")
+  }
   if (!identical(is.na(x$data), is.na(y$data))) {
     stop("Differences detected in the missing data pattern")
   }
@@ -113,11 +117,21 @@ ibind <- function(x, y) {
     chainSeed = if (!is.null(x$chainSeed) && !is.null(y$chainSeed)) {
       c(x$chainSeed, y$chainSeed)
     },
-    cycleState = combine.cycleState(x, y)
+    cycleState = combine.cycleState(x, y),
+    tasks = x$tasks,
+    models = combine.models(x$models, y$models),
+    store = store.type(x$tasks)
   )
   return(midsobj)
 }
 
+
+# Joins the models of the chains of x and y, for variables with models in
+# both
+combine.models <- function(x, y) {
+  vars <- intersect(names(x), names(y))
+  if (length(vars) > 0L) Map(c, x[vars], y[vars])
+}
 
 # Joins the states of the block methods of the chains of x and y. A block
 # without a state in one of them gets empty states for its chains.

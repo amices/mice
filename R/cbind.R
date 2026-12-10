@@ -1,5 +1,6 @@
 cbind.mids <- function(x, y = NULL, ...) {
   call <- match.call()
+  check.not.compact(x, y)
   dots <- list(...)
   if (is.mids(y)) {
     return(cbind.mids.mids(x, y, call = call))
@@ -96,6 +97,11 @@ cbind.mids <- function(x, y = NULL, ...) {
   post <- c(x$post, rep.int("", ncol(y)))
   names(post) <- varnames
   blots <- x$blots
+  ynew <- varnames[-seq_len(ncol(x$data))]
+  tasks <- c(
+    get.tasks(x),
+    stats::setNames(rep("impute", length(ynew)), ynew)
+  )
   ignore <- x$ignore
 
   # seed, lastSeedValue, number of iterations, chainMean and chainVar
@@ -133,7 +139,10 @@ cbind.mids <- function(x, y = NULL, ...) {
     loggedEvents = loggedEvents,
     future = x$future,
     chainSeed = x$chainSeed,
-    cycleState = x$cycleState
+    cycleState = x$cycleState,
+    tasks = tasks,
+    models = x$models,
+    store = store.type(tasks)
   )
   return(midsobj)
 }
@@ -169,6 +178,23 @@ cbind.mids.mids <- function(x, y, call) {
   # rename variable names within each x$blocks and y$blocks
   xnew <- varnames[1:ncol(x$data)]
   ynew <- varnames[-(1:ncol(x$data))]
+
+  # models refer to variables by name, so drop them if names change
+  tasks.y <- get.tasks(y)
+  models.y <- y$models
+  if (any(ynew != names(ynew))) {
+    if (any(tasks.y != "impute")) {
+      warning(
+        "Trained models of `y` dropped, because variables were renamed",
+        call. = FALSE
+      )
+    }
+    tasks.y[] <- "impute"
+    models.y <- NULL
+  }
+  names(tasks.y) <- unname(ynew[names(tasks.y)])
+  tasks <- c(get.tasks(x), tasks.y)
+  models <- c(x$models, models.y)
   xblocks <- x$blocks
   yblocks <- y$blocks
   for (i in names(xblocks)) {
@@ -319,7 +345,10 @@ cbind.mids.mids <- function(x, y, call) {
     loggedEvents = loggedEvents,
     future = x$future,
     chainSeed = x$chainSeed,
-    cycleState = x$cycleState
+    cycleState = x$cycleState,
+    tasks = tasks,
+    models = models,
+    store = store.type(tasks)
   )
   return(midsobj)
 }

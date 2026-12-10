@@ -65,6 +65,7 @@ filter.mids <- function(.data, ..., .preserve = FALSE) {
   if (!is.mids(.data)) {
     stop("Argument `.data` should be of class mids.")
   }
+  check.not.compact(.data)
 
   rows <- .data$data %>%
     mutate(.rownumber = row_number()) %>%
@@ -132,7 +133,10 @@ filter.mids <- function(.data, ..., .preserve = FALSE) {
     loggedEvents = loggedEvents,
     future = .data$future,
     chainSeed = .data$chainSeed,
-    cycleState = .data$cycleState
+    cycleState = .data$cycleState,
+    tasks = .data$tasks,
+    models = .data$models,
+    store = store.type(.data$tasks)
   )
   return(midsobj)
 }

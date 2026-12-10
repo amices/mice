@@ -1,3 +1,20 @@
+# mice 3.20.3.9000
+
+### New features
+
+* **Experimental: store and reuse imputation models.** `mice()` has the new
+  arguments `tasks`, `models` and `compact`. With `tasks = "train"`,
+  `mice()` also stores the imputation models in the `mids` object. With
+  `tasks = "fill"` and `models = trained$models`, it imputes new data by
+  these models, without the training data and without estimating the models
+  again. Set `compact = TRUE` to store the models without the training
+  data. Supported methods are `pmm`, `norm`, `logreg`, `polyreg` and
+  `polr`. The new functions `scan.newdata()`, `make.newdata()` and
+  `coerce.newdata()` compare the new data to the models and adapt it, and
+  `make.tasks()` creates the `tasks` argument. The default
+  `tasks = "impute"` does not change the imputations. The models will
+  change in future versions.
+
 # mice 3.20.3
 
 ### New features

@@ -24,6 +24,8 @@
 #' @param loggedEvents Calculated field
 #' @param chainSeed Calculated field
 #' @param cycleState Calculated field
+#' @param models Calculated field
+#' @param store Calculated field
 #' @param version Calculated field
 #' @param date Calculated field
 #' @return
@@ -92,6 +94,13 @@
 #'    the states of the chains, and \code{rbind()}, \code{cbind()} and
 #'    \code{filter()} keep them unchanged, so a block method must check
 #'    whether a state still fits the data it gets.}
+#'    \item{\code{tasks}:}{The \code{tasks} argument of the \code{mice()}
+#'    function, with one element per variable.}
+#'    \item{\code{models}:}{A list with, for each variable with task
+#'    \code{"train"}, a list of \code{m} imputation models.}
+#'    \item{\code{store}:}{The type of the object: \code{"impute"},
+#'    \code{"train"} (also for a mix of tasks), \code{"train_compact"}
+#'    (without data and imputations) or \code{"fill"} (without models).}
 #'    \item{\code{version}:}{Version number of \code{mice} package that
 #'    created the object.}
 #'    \item{\code{date}:}{Date at which the object was created.}
@@ -200,6 +209,9 @@ mids <- function(
   future = NULL,
   chainSeed = NULL,
   cycleState = NULL,
+  tasks = NULL,
+  models = NULL,
+  store = "impute",
   version = packageVersion("mice"),
   date = Sys.Date()
 ) {
@@ -228,9 +240,34 @@ mids <- function(
     future = future,
     chainSeed = chainSeed,
     cycleState = cycleState,
+    tasks = tasks,
+    models = models,
+    store = store,
     version = packageVersion("mice"),
     date = Sys.Date()
   )
+  if (store == "train_compact") {
+    # no training data and imputations
+    obj <- obj[c(
+      "m",
+      "blocks",
+      "call",
+      "method",
+      "visitSequence",
+      "blots",
+      "iteration",
+      "lastSeedValue",
+      "tasks",
+      "models",
+      "store",
+      "version",
+      "date"
+    )]
+  }
+  if (store == "fill") {
+    # the user already has the models
+    obj["models"] <- list(NULL)
+  }
   class(obj) <- "mids"
   return(obj)
 }

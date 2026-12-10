@@ -13,7 +13,9 @@ mice.impute.polr(
   nnet.trace = FALSE,
   nnet.MaxNWts = 1500,
   polr.to.loggedEvents = FALSE,
-  ...
+  ...,
+  task = "impute",
+  model = NULL
 )
 }
 \arguments{
@@ -41,6 +43,14 @@ to the \code{multinom()} function should be written to \code{loggedEvents}.
 The default is \code{FALSE}.}
 
 \item{...}{Other named arguments.}
+
+\item{task}{Character string. The task to be performed. Can be
+\code{"impute"}, \code{"train"} or \code{"fill"}. The default is
+\code{"impute"} (classic MICE). See \code{\link{mice}} for details.}
+
+\item{model}{An environment that stores the imputation model. The task
+\code{"train"} writes the model into it, and the task \code{"fill"}
+creates imputations from it. Not used under task \code{"impute"}.}
 }
 \value{
 Vector with imputed data, same type as \code{y}, and of length

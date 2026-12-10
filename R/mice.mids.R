@@ -96,6 +96,7 @@ mice.mids <- function(
   if (!is.mids(obj)) {
     stop("Object should be of type mids.")
   }
+  check.not.compact(obj)
   check.removed(future, ...)
   future <- isTRUE(future)
   # objects from mice 3.19.13 and 3.19.14 store a logical field parallel
@@ -140,6 +141,20 @@ mice.mids <- function(
   if (maxit < 1) {
     return(obj)
   }
+
+  tasks <- get.tasks(obj)
+  if (any(tasks == "fill") && is.null(obj$models)) {
+    stop(
+      "Cannot continue a mids object with task 'fill', as it does not ",
+      "store the models. Use a larger `maxit` in mice().",
+      call. = FALSE
+    )
+  }
+  models <- initialize.models.env(
+    obj$models[names(tasks)[tasks == "fill"]],
+    tasks,
+    obj$m
+  )
 
   loggedEvents <- obj$loggedEvents
   .mice.state <- list(
@@ -210,7 +225,9 @@ mice.mids <- function(
     printFlag = printFlag,
     ...,
     progress = progress,
-    cycle.states = obj$cycleState
+    cycle.states = obj$cycleState,
+    tasks = tasks,
+    models = models
   )
 
   imp <- q$imp
@@ -279,7 +296,10 @@ mice.mids <- function(
     loggedEvents = loggedEvents,
     future = q$future,
     chainSeed = if (future) q$chainSeed,
-    cycleState = q$cycleState
+    cycleState = q$cycleState,
+    tasks = tasks,
+    models = export.models.env(models, names(obj$data)),
+    store = store.type(tasks)
   )
 
   if (!is.null(newdata)) {

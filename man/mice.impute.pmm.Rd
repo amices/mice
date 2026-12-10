@@ -17,7 +17,10 @@ mice.impute.pmm(
   trim = 1L,
   ridge = 1e-05,
   use.matcher = FALSE,
-  ...
+  ...,
+  task = "impute",
+  model = NULL,
+  nbins = NULL
 )
 }
 \arguments{
@@ -79,6 +82,17 @@ be used as a "safe" alternative for tied data, only for reproducing
 results computed with an older \code{mice} version.}
 
 \item{\dots}{Other named arguments.}
+
+\item{task}{Character string. The task to be performed. Can be
+\code{"impute"}, \code{"train"} or \code{"fill"}. The default is
+\code{"impute"} (classic MICE). See \code{\link{mice}} for details.}
+
+\item{model}{An environment that stores the imputation model. The task
+\code{"train"} writes the model into it, and the task \code{"fill"}
+creates imputations from it. Not used under task \code{"impute"}.}
+
+\item{nbins}{The number of bins used to store the model under task
+\code{"train"}. The default depends on the number of observations.}
 }
 \value{
 Vector with imputed data, same type as \code{y}, and of length

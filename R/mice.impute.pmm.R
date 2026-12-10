@@ -47,6 +47,14 @@
 #' (see \url{https://github.com/amices/mice/issues/757}), so it should not
 #' be used as a "safe" alternative for tied data, only for reproducing
 #' results computed with an older \code{mice} version.
+#' @param task Character string. The task to be performed. Can be
+#' \code{"impute"}, \code{"train"} or \code{"fill"}. The default is
+#' \code{"impute"} (classic MICE). See \code{\link{mice}} for details.
+#' @param model An environment that stores the imputation model. The task
+#' \code{"train"} writes the model into it, and the task \code{"fill"}
+#' creates imputations from it. Not used under task \code{"impute"}.
+#' @param nbins The number of bins used to store the model under task
+#' \code{"train"}. The default depends on the number of observations.
 #' @param \dots Other named arguments.
 #' @return Vector with imputed data, same type as \code{y}, and of length
 #' \code{sum(wy)}
@@ -176,10 +184,19 @@ mice.impute.pmm <- function(
   trim = 1L,
   ridge = 1e-05,
   use.matcher = FALSE,
-  ...
+  ...,
+  task = "impute",
+  model = NULL,
+  nbins = NULL
 ) {
+  check.model.exists(model, task)
   if (is.null(wy)) {
     wy <- !ry
+  }
+
+  if (task == "fill") {
+    yhatmis <- cbind(1, as.matrix(x)[wy, , drop = FALSE]) %*% model$beta.dot
+    return(draw.donors(yhatmis, model$edges, model$lookup))
   }
 
   # Reformulate the imputation problem such that
@@ -230,6 +247,37 @@ mice.impute.pmm <- function(
     yhatobs <- x[ry, , drop = FALSE] %*% parm$beta
     yhatmis <- x[wy, , drop = FALSE] %*% parm$beta
   }
+  if (task == "train") {
+    yhatobs <- drop(yhatobs)
+    nbins <- initialize.nbins(nbins, length(yhatobs), length(unique(yhatobs)))
+    donors <- max(1L, min(donors, length(yhatobs)))
+    # ties in yhatobs may give equal edges, i.e. bins without donors
+    edges <- unique(quantile(
+      yhatobs,
+      probs = seq(0, 1, length.out = nbins + 1L),
+      names = FALSE
+    ))
+    nbins <- max(1L, length(edges) - 1L)
+    model$setup <- list(
+      method = "pmm",
+      n = length(yhatobs),
+      donors = donors,
+      matchtype = matchtype,
+      quantify = quantify,
+      trim = trim,
+      exclude = exclude,
+      task = task,
+      nbins = nbins,
+      ridge = ridge
+    )
+    model$beta.hat <- drop(if (matchtype == 2L) parm$beta else parm$coef)
+    model$beta.dot <- drop(if (matchtype == 0L) parm$coef else parm$beta)
+    model$edges <- edges
+    model$lookup <- bin.donors(yhatobs, y[ry], donors, edges)
+    # impute by the stored model, as task "fill" does
+    return(draw.donors(yhatmis, model$edges, model$lookup))
+  }
+
   if (use.matcher) {
     idx <- matcher(yhatobs, yhatmis, k = donors)
   } else {
@@ -298,4 +346,51 @@ quantify <- function(y, ry, x) {
   ynum[ry] <- scale(as.vector(yd %*% cca$xcoef[, 2L]))
   # plot(y[ry], ynum[ry])
   return(ynum)
+}
+
+# Helpers to store the donors for predictive mean matching, for task "train"
+
+# The default number of bins for n observations with nu unique predictions
+initialize.nbins <- function(nbins, n, nu) {
+  if (is.null(nbins)) {
+    nbins <- round(4 * log(n) + 1.5)
+  }
+  max(2L, min(nbins, nu))
+}
+
+# Returns a matrix with k donors for each bin of the predictions yhat
+bin.donors <- function(yhat, y, k, edges) {
+  # store the categories of a factor, not their codes
+  if (is.factor(y)) {
+    y <- as.character(y)
+  }
+  nbins <- max(1L, length(edges) - 1L)
+  bin <- if (nbins == 1L) {
+    rep(1L, length(yhat))
+  } else {
+    findInterval(yhat, edges, all.inside = TRUE)
+  }
+  lookup <- lapply(seq_len(nbins), function(b) {
+    donors <- y[bin == b]
+    if (length(donors) == 0L) {
+      donors <- y
+    }
+    donors[sample.int(length(donors), k, replace = length(donors) < k)]
+  })
+  matrix(unlist(lookup), nrow = nbins, byrow = TRUE)
+}
+
+# Draws a donor for each prediction yhat, from its bin or the next one.
+# The probability of the next bin increases from 0 to 1 within the bin.
+draw.donors <- function(yhat, edges, lookup) {
+  yhat <- drop(yhat)
+  n <- length(yhat)
+  nbins <- nrow(lookup)
+  bin <- rep(1L, n)
+  if (nbins > 1L) {
+    bin <- findInterval(yhat, edges, all.inside = TRUE)
+    p.left <- (edges[bin + 1L] - yhat) / (edges[bin + 1L] - edges[bin])
+    bin <- ifelse(runif(n) < p.left, bin, pmin(bin + 1L, nbins))
+  }
+  lookup[cbind(bin, sample.int(ncol(lookup), n, replace = TRUE))]
 }

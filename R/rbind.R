@@ -1,5 +1,6 @@
 rbind.mids <- function(x, y = NULL, ...) {
   call <- match.call()
+  check.not.compact(x, y)
   if (is.mids(y)) {
     return(rbind.mids.mids(x, y, call = call))
   }
@@ -84,7 +85,10 @@ rbind.mids <- function(x, y = NULL, ...) {
     loggedEvents = loggedEvents,
     future = x$future,
     chainSeed = x$chainSeed,
-    cycleState = x$cycleState
+    cycleState = x$cycleState,
+    tasks = x$tasks,
+    models = x$models,
+    store = store.type(x$tasks)
   )
   return(midsobj)
 }
@@ -188,7 +192,10 @@ rbind.mids.mids <- function(x, y, call) {
     loggedEvents = loggedEvents,
     future = x$future,
     chainSeed = x$chainSeed,
-    cycleState = x$cycleState
+    cycleState = x$cycleState,
+    tasks = x$tasks,
+    models = x$models,
+    store = store.type(x$tasks)
   )
   return(midsobj)
 }

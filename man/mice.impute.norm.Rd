@@ -5,7 +5,7 @@
 \alias{norm}
 \title{Imputation by Bayesian linear regression}
 \usage{
-mice.impute.norm(y, ry, x, wy = NULL, ...)
+mice.impute.norm(y, ry, x, wy = NULL, ..., task = "impute", model = NULL)
 }
 \arguments{
 \item{y}{Vector to be imputed}
@@ -22,6 +22,14 @@ model is fitted. The \code{ry} generally distinguishes the observed
 indicates locations in \code{y} for which imputations are created.}
 
 \item{...}{Other named arguments.}
+
+\item{task}{Character string. The task to be performed. Can be
+\code{"impute"}, \code{"train"} or \code{"fill"}. The default is
+\code{"impute"} (classic MICE). See \code{\link{mice}} for details.}
+
+\item{model}{An environment that stores the imputation model. The task
+\code{"train"} writes the model into it, and the task \code{"fill"}
+creates imputations from it. Not used under task \code{"impute"}.}
 }
 \value{
 Vector with imputed data, same type as \code{y}, and of length

@@ -20,7 +20,9 @@ sampler <- function(
   progress = NULL,
   chain.id = seq_len(m),
   post.globals = NULL,
-  cycle.states = NULL
+  cycle.states = NULL,
+  tasks = NULL,
+  models = NULL
 ) {
   # objects used by post, sent along to a parallel worker
   for (nm in names(post.globals)) {
@@ -31,6 +33,12 @@ sampler <- function(
   maxit <- to - from + 1
   r <- !is.na(data)
   nimp <- nimp(where, blocks)
+
+  # variables to train or fill, and the columns with the original types
+  # (the sampler may change the type, e.g. logical into numeric)
+  trained <- names(tasks)[tasks == "train"]
+  filled <- names(tasks)[tasks == "fill"]
+  data0 <- data[, trained, drop = FALSE]
 
   # state of block methods with a cycleState argument, one per block and
   # chain, continued from cycle.states if given (e.g. by mice.mids)
@@ -85,7 +93,9 @@ sampler <- function(
 
           # univariate/multivariate logic
           theMethod <- method[h]
-          empt <- theMethod == "" || nimp[[h]] == 0L
+          # train models also if there are no cells to impute
+          empt <- theMethod == "" ||
+            (nimp[[h]] == 0L && !any(b %in% trained))
           univ <- !empt &&
             !is.passive(theMethod) &&
             !handles.format(paste0("mice.impute.", theMethod))
@@ -118,6 +128,13 @@ sampler <- function(
                 for (j in b) {
                   dep <- j
                   in.post <- FALSE
+                  task <- if (j %in% trained) {
+                    "train"
+                  } else if (j %in% filled) {
+                    "fill"
+                  } else {
+                    "impute"
+                  }
                   imp[[j]][, i] <-
                     sampler.univ(
                       data = data,
@@ -131,7 +148,10 @@ sampler <- function(
                       ct = ct,
                       user = user,
                       ignore = ignore,
-                      ...
+                      ...,
+                      task = task,
+                      model = if (task != "impute") get.model(models, j, chain),
+                      y0 = data0[[j]]
                     )
 
                   data[(!r[, j]) & where[, j], j] <-
@@ -410,9 +430,24 @@ sampler.univ <- function(
   ct = "pred",
   user,
   ignore,
-  ...
+  ...,
+  task = "impute",
+  model = NULL,
+  y0 = NULL
 ) {
   j <- yname[1L]
+
+  if (task != "impute") {
+    # the name of a logical predictor in the model matrix should not
+    # depend on whether the sampler already changed it into a number
+    lgl <- vapply(data, is.logical, logical(1))
+    data[lgl] <- lapply(data[lgl], as.numeric)
+  }
+  if (task == "fill") {
+    # use the stored formula
+    ct <- "formula"
+    formula <- as.formula(model$formula)
+  }
 
   fclust <- character(0)
   if (ct == "pred") {
@@ -431,7 +466,7 @@ sampler.univ <- function(
     }
   }
 
-  if (ct == "formula") {
+  if (ct == "formula" && task != "fill") {
     # move terms other than j from lhs to rhs
     ymove <- setdiff(lhs(formula), j)
     formula <- update(formula, paste(j, " ~ . "))
@@ -470,19 +505,26 @@ sampler.univ <- function(
   wy <- complete.cases(x) & where[, j]
 
   # nothing to impute
-  if (all(!wy)) {
+  if (all(!wy) && task != "train") {
     return(numeric(0))
   }
 
   cc <- wy[where[, j]]
-  if (k == 1L) {
-    check.df(x, y, ry)
-  }
+  if (task == "fill") {
+    # use the predictors of the model, also if constant in the new data
+    x <- select.model.x(model, x, j)
+    type <- rep(1L, ncol(x))
+    names(type) <- colnames(x)
+  } else {
+    if (k == 1L) {
+      check.df(x, y, ry)
+    }
 
-  # remove linear dependencies
-  keep <- remove.lindep(x, y, ry, ...)
-  x <- x[, keep, drop = FALSE]
-  type <- type[keep]
+    # remove linear dependencies
+    keep <- remove.lindep(x, y, ry, ...)
+    x <- x[, keep, drop = FALSE]
+    type <- type[keep]
+  }
   if (ncol(x) != length(type)) {
     stop("Internal error: length(type) != number of predictors")
   }
@@ -497,6 +539,13 @@ sampler.univ <- function(
     y <- as.numeric(y)
   }
   args <- c(list(y = y, ry = ry, x = x, wy = wy, type = type), user, list(...))
+  if (task == "train") {
+    store.model.data(model, y0, x, formula)
+  }
+  if (task != "impute") {
+    # other methods need not have these arguments
+    args <- c(args, list(task = task, model = model))
+  }
   out <- do.call(f, args = args)
   if (!is.null(ytime)) {
     out <- restore.time(out, ytime)

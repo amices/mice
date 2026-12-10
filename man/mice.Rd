@@ -25,6 +25,9 @@ mice(
   seed = NA,
   data.init = NULL,
   future = FALSE,
+  tasks = NULL,
+  models = NULL,
+  compact = FALSE,
   ...,
   printFlag = print
 )
@@ -194,6 +197,31 @@ which performs each iteration for all chains before it starts the next
 one, and, with \code{print = TRUE}, prints the iteration history while
 it runs. See the section
 \emph{Parallel imputation} for details.}
+
+\item{tasks}{Experimental. A character vector with the task for each
+variable in the blocks:
+\describe{
+\item{\code{"impute"}}{Estimate the imputation model and create
+imputations, without storing the model (classic MICE).}
+\item{\code{"train"}}{As \code{"impute"}, and also store the imputation
+model in the \code{models} field of the \code{mids} object.}
+\item{\code{"fill"}}{Create imputations from the stored model in
+\code{models}, without estimating the model.}
+}
+The vector may have names, or be a single value for all variables. The
+default \code{NULL} is the same as \code{"impute"}. The tasks
+\code{"train"} and \code{"fill"} support the methods \code{pmm},
+\code{norm}, \code{logreg}, \code{polyreg} and \code{polr}, and do not
+support date and time variables.}
+
+\item{models}{Experimental. A list of stored imputation models, needed for
+the task \code{"fill"}. Use \code{models = trained$models}, where
+\code{trained} is the \code{mids} object from
+\code{mice(..., tasks = "train")}.}
+
+\item{compact}{Experimental. Logical. If \code{TRUE} and all tasks are
+\code{"train"}, or a mix of tasks, the \code{mids} object stores the
+models without the data and the imputations. The default is \code{FALSE}.}
 
 \item{\dots}{Named arguments that are passed down to the univariate imputation
 functions.}
@@ -554,6 +582,13 @@ complete(imp)
 # imputation on mixed data with a different method per column
 mice(nhanes2, meth = c("sample", "pmm", "logreg", "norm"))
 
+# store the imputation models, and use these to impute new data
+trained <- mice(nhanes2, tasks = "train", m = 2, print = FALSE)
+trained$models$bmi[[1]]
+newdata <- make.newdata(trained$models, n = 2, vars = names(nhanes2))
+filled <- mice(newdata, tasks = "fill", models = trained$models, m = 2, print = FALSE)
+complete(filled)
+
 \dontrun{
 # example where we fit the imputation model on the train data
 # and apply the model to impute the test data
@@ -658,6 +693,7 @@ Other contributors:
   \item Florian van Leeuwen \email{f.d.vanleeuwen@uu.nl} [contributor]
   \item Frederik Fabricius-Bjerre \email{frederik@fabriciusbjerre.dk} [contributor]
   \item Masayoshi Takahashi \email{mtakahashi615@g.chuo-u.ac.jp} [contributor]
+  \item Jonathan Bartlett \email{jonathan.bartlett1@lshtm.ac.uk} [contributor]
 }
 
 

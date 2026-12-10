@@ -27,7 +27,9 @@ sampler.future <- function(
   ...,
   progress = NULL,
   chain.seed = NULL,
-  cycle.states = NULL
+  cycle.states = NULL,
+  tasks = NULL,
+  models = NULL
 ) {
   from <- fromto[1]
   to <- fromto[2]
@@ -74,7 +76,15 @@ sampler.future <- function(
       progress = chain.progress,
       chain.id = i,
       post.globals = post.objs,
-      cycle.states = chain$cycle.states
+      cycle.states = chain$cycle.states,
+      tasks = tasks,
+      models = models
+    )
+    # the worker may have a copy of models, so return the trained models
+    trained <- names(tasks)[tasks == "train"]
+    chain.models <- lapply(
+      stats::setNames(trained, trained),
+      function(j) as.list(get.model(models, j, i))
     )
     if (.mice.state$log) {
       loggedEvents$im <- i
@@ -83,7 +93,13 @@ sampler.future <- function(
     }
     # state of the random number stream of this chain
     seed <- get(".Random.seed", envir = globalenv(), inherits = FALSE)
-    list(q = q, loggedEvents = loggedEvents, seed = seed, pid = Sys.getpid())
+    list(
+      q = q,
+      loggedEvents = loggedEvents,
+      seed = seed,
+      pid = Sys.getpid(),
+      models = chain.models
+    )
   }
 
   # each chain gets only its own state of the block methods
@@ -106,6 +122,11 @@ sampler.future <- function(
     }
     chainMean[,, i] <- q$chainMean[,, 1L]
     chainVar[,, i] <- q$chainVar[,, 1L]
+  }
+  for (i in seq_len(m)) {
+    for (j in names(chains[[i]]$models)) {
+      list2env(chains[[i]]$models[[j]], envir = get.model(models, j, i))
+    }
   }
   cycleState <- NULL
   for (h in names(chains[[1L]]$q$cycleState)) {

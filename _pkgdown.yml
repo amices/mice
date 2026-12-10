@@ -56,11 +56,19 @@ reference:
   - make.predictorMatrix
   - make.visitSequence
   - make.where
+  - make.tasks
   - name.blocks
   - name.formulas
   - quickpred
   - ifdo
   - squeeze
+- title: Reuse imputation models
+  desc: |
+    Experimental. Helpers to prepare new data for imputation by a stored imputation model, with `tasks = "fill"` in `mice`.
+  contents:
+  - scan.newdata
+  - make.newdata
+  - coerce.newdata
 - title: Plots comparing observed to imputed/amputed data
   desc: |
     These plots contrast the observed data with the imputed/amputed data, usually with a blue/red distinction.

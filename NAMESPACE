@@ -75,6 +75,7 @@ export(bwplot)
 export(cbind)
 export(cc)
 export(cci)
+export(coerce.newdata)
 export(complete)
 export(construct.blocks)
 export(convergence)
@@ -107,8 +108,10 @@ export(make.blots)
 export(make.calltype)
 export(make.formulas)
 export(make.method)
+export(make.newdata)
 export(make.post)
 export(make.predictorMatrix)
+export(make.tasks)
 export(make.visitSequence)
 export(make.where)
 export(matchindex)
@@ -178,6 +181,7 @@ export(pool.table)
 export(predict_mi)
 export(quickpred)
 export(rbind)
+export(scan.newdata)
 export(squeeze)
 export(stripplot)
 export(supports.transparent)
@@ -263,6 +267,7 @@ importFrom(stats,
   na.pass,
   pchisq,
   pf,
+  plogis,
   predict,
   pt,
   qt,
@@ -277,6 +282,7 @@ importFrom(stats,
   rt,
   runif,
   sd,
+  setNames,
   spline,
   summary.glm,
   terms,

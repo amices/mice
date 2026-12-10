@@ -34,13 +34,38 @@
 #' @family univariate imputation functions
 #' @keywords datagen
 #' @export
-mice.impute.norm <- function(y, ry, x, wy = NULL, ...) {
+mice.impute.norm <- function(
+  y,
+  ry,
+  x,
+  wy = NULL,
+  ...,
+  task = "impute",
+  model = NULL
+) {
+  check.model.exists(model, task)
   if (is.null(wy)) {
     wy <- !ry
   }
   x <- cbind(1, as.matrix(x))
+
+  if (task == "fill") {
+    return(
+      x[wy, , drop = FALSE] %*% model$beta.dot + rnorm(sum(wy)) * model$sigma.dot
+    )
+  }
+
   parm <- .norm.draw(y, ry, x, ...)
-  x[wy, ] %*% parm$beta + rnorm(sum(wy)) * parm$sigma
+
+  if (task == "train") {
+    model$setup <- list(method = "norm", n = sum(ry), task = task)
+    model$beta.hat <- drop(parm$coef)
+    model$beta.dot <- drop(parm$beta)
+    model$sigma.hat <- parm$sigma.hat
+    model$sigma.dot <- parm$sigma
+  }
+
+  x[wy, , drop = FALSE] %*% parm$beta + rnorm(sum(wy)) * parm$sigma
 }
 
 
@@ -77,8 +102,9 @@ norm.draw <- function(y, ry, x, rank.adjust = TRUE, ...) {
   p <- estimice(x[ry, , drop = FALSE], y[ry], ...)
   sigma.star <- sqrt(sum((p$r)^2) / rchisq(1, p$df))
   beta.star <- p$c + (t(chol(sym(p$v))) %*% rnorm(ncol(x))) * sigma.star
-  parm <- list(p$c, beta.star, sigma.star, p$ls.meth)
-  names(parm) <- c("coef", "beta", "sigma", "estimation")
+  sigma.hat <- sqrt(sum((p$r)^2) / p$df)
+  parm <- list(p$c, beta.star, sigma.star, p$ls.meth, sigma.hat)
+  names(parm) <- c("coef", "beta", "sigma", "estimation", "sigma.hat")
   if (any(is.na(parm$coef)) & rank.adjust) {
     parm$coef[is.na(parm$coef)] <- 0
     parm$beta[is.na(parm$beta)] <- 0
