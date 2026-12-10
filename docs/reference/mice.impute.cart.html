@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">mice</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.20.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.20.4</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -54,7 +54,16 @@
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">mice.impute.cart</span><span class="op">(</span><span class="va">y</span>, <span class="va">ry</span>, <span class="va">x</span>, wy <span class="op">=</span> <span class="cn">NULL</span>, minbucket <span class="op">=</span> <span class="fl">5</span>, cp <span class="op">=</span> <span class="fl">1e-04</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">mice.impute.cart</span><span class="op">(</span></span>
+<span>  <span class="va">y</span>,</span>
+<span>  <span class="va">ry</span>,</span>
+<span>  <span class="va">x</span>,</span>
+<span>  wy <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  minbucket <span class="op">=</span> <span class="fl">5</span>,</span>
+<span>  cp <span class="op">=</span> <span class="fl">1e-04</span>,</span>
+<span>  bootstrap <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  <span class="va">...</span></span>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -93,6 +102,15 @@ lack of fit by a factor of cp is not attempted. See
 <code><a href="https://rdrr.io/pkg/rpart/man/rpart.control.html" class="external-link">rpart.control</a></code> for details.</p></dd>
 
 
+<dt id="arg-bootstrap">bootstrap<a class="anchor" aria-label="anchor" href="#arg-bootstrap"></a></dt>
+<dd><p>A logical indicating whether the model should be fitted to
+a bootstrap sample of the observed cases, so that the imputations
+incorporate the uncertainty of the model parameters. The default is
+<code>TRUE</code>. The value <code>FALSE</code> fits the model to the observed cases, as
+in <code>mice 3.20.3</code> and before. Use <code>blots</code> to set this argument for
+one variable.</p></dd>
+
+
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>Other named arguments passed down to <code>rpart()</code>.</p></dd>
 
@@ -106,11 +124,14 @@ lack of fit by a factor of cp is not attempted. See
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>Imputation of <code>y</code> by classification and regression trees. The procedure
-is as follows:</p><ol><li><p>Fit a classification or regression tree by recursive partitioning;</p></li>
+is as follows:</p><ol><li><p>Draw a bootstrap sample from the observed cases;</p></li>
+<li><p>Fit a classification or regression tree by recursive partitioning;</p></li>
 <li><p>For each <code>ymis</code>, find the terminal node they end up according to the fitted tree;</p></li>
 <li><p>Make a random draw among the member in the node, and take the observed value from that
 draw as the imputation.</p></li>
-</ol></div>
+</ol><p>Doove et al. (2014) fit the tree to the observed cases, without
+the bootstrap. Specify <code>bootstrap = FALSE</code> to use their procedure.</p>
+    </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
     <p>Doove, L.L., van Buuren, S., Dusseldorp, E. (2014), Recursive partitioning

@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">mice</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.20.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.20.4</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -54,7 +54,7 @@
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">mice.impute.lda</span><span class="op">(</span><span class="va">y</span>, <span class="va">ry</span>, <span class="va">x</span>, wy <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">mice.impute.lda</span><span class="op">(</span><span class="va">y</span>, <span class="va">ry</span>, <span class="va">x</span>, wy <span class="op">=</span> <span class="cn">NULL</span>, bootstrap <span class="op">=</span> <span class="cn">TRUE</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -82,6 +82,15 @@ model is fitted. The <code>ry</code> generally distinguishes the observed
 indicates locations in <code>y</code> for which imputations are created.</p></dd>
 
 
+<dt id="arg-bootstrap">bootstrap<a class="anchor" aria-label="anchor" href="#arg-bootstrap"></a></dt>
+<dd><p>A logical indicating whether the model should be fitted to
+a bootstrap sample of the observed cases, so that the imputations
+incorporate the uncertainty of the model parameters. The default is
+<code>TRUE</code>. The value <code>FALSE</code> fits the model to the observed cases, as
+in <code>mice 3.20.3</code> and before. Use <code>blots</code> to set this argument for
+one variable.</p></dd>
+
+
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>Other named arguments. Not used.</p></dd>
 
@@ -102,15 +111,17 @@ case, and draws the imputations from this posterior.</p>
 faster and uses fewer resources than calling the function, but the statistical
 properties may not be as good (Brand, 1999).
 <code><a href="mice.impute.polyreg.html">mice.impute.polyreg</a></code>.</p>
+<p>The model is fitted to a bootstrap sample of the observed cases in order to
+incorporate the uncertainty of the model parameters. The method draws a new
+bootstrap sample if <code>lda()</code> fails, for example because a predictor is
+constant within groups. After 25 failures, the model is fitted to
+the observed cases.</p>
     </div>
     <div class="section level2">
     <h2 id="warning">Warning<a class="anchor" aria-label="anchor" href="#warning"></a></h2>
-    <p>The function does not incorporate the variability of the
-discriminant weight, so it is not 'proper' in the sense of Rubin. For small
-samples and rare categories in the <code>y</code>, variability of the imputed data
-could therefore be underestimated.</p>
-<p>Added: SvB June 2009 Tried to include bootstrap, but disabled since
-bootstrapping may easily lead to constant variables within groups.</p>
+    <p>A rare category can be absent from the bootstrap sample. The
+category is then not imputed in that step of the algorithm. Method
+<code>"polyreg"</code> does not have this problem.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>

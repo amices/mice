@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">mice</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.20.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.20.4</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -62,6 +62,7 @@
 <span>  nnet.maxit <span class="op">=</span> <span class="fl">100</span>,</span>
 <span>  nnet.trace <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  nnet.MaxNWts <span class="op">=</span> <span class="fl">1500</span>,</span>
+<span>  bootstrap <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -103,6 +104,15 @@ indicates locations in <code>y</code> for which imputations are created.</p></dd
 <dd><p>Tuning parameter for <code>nnet()</code>.</p></dd>
 
 
+<dt id="arg-bootstrap">bootstrap<a class="anchor" aria-label="anchor" href="#arg-bootstrap"></a></dt>
+<dd><p>A logical indicating whether the model should be fitted to
+a bootstrap sample of the observed cases, so that the imputations
+incorporate the uncertainty of the model parameters. The default is
+<code>TRUE</code>. The value <code>FALSE</code> fits the model to the observed cases, as
+in <code>mice 3.20.3</code> and before. Use <code>blots</code> to set this argument for
+one variable.</p></dd>
+
+
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>Other named arguments.</p></dd>
 
@@ -115,17 +125,21 @@ indicates locations in <code>y</code> for which imputations are created.</p></dd
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>The function <code>mice.impute.polyreg()</code> imputes categorical response
-variables by the Bayesian polytomous regression model. See J.P.L. Brand
-(1999), Chapter 4, Appendix B.</p>
+variables by a polytomous regression model. The uncertainty of the model
+parameters is incorporated by the bootstrap.</p>
 <p>By default, unordered factors with more than two levels are imputed by
 <code>mice.impute.polyreg()</code>.</p>
-<p>The method consists of the following steps:</p><ol><li><p>Fit categorical response as a multinomial model</p></li>
-<li><p>Compute predicted categories</p></li>
-<li><p>Add appropriate noise to predictions</p></li>
+<p>The method consists of the following steps:</p><ol><li><p>Draw a bootstrap sample from the observed cases</p></li>
+<li><p>Fit categorical response as a multinomial model</p></li>
+<li><p>Compute the probability of each category</p></li>
+<li><p>Draw the imputed category from these probabilities</p></li>
 </ol><p>The algorithm of <code>mice.impute.polyreg</code> uses the function
 <code>multinom()</code> from the <code>nnet</code> package.</p>
-<p>In order to avoid bias due to perfect prediction, the algorithm augment the
-data according to the method of White, Daniel and Royston (2010).</p>
+<p>In order to avoid bias due to perfect prediction, the algorithm augments the
+data according to the method of White, Daniel and Royston (2010). The
+bootstrap resamples the observed cases only. The augmented records are
+calculated from the original data and always take part in the fit, so a
+rare category cannot disappear from the bootstrap sample.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>

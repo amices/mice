@@ -19,7 +19,7 @@ are to be imputed (TRUE) or nor (FALSE)."><meta property="og:image" content="htt
 
     <a class="navbar-brand me-2" href="../index.html">mice</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.20.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.20.4</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -106,12 +106,12 @@ is <code>keyword = "missing"</code></p></dd>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="with.mids.html">with</a></span><span class="op">(</span><span class="va">imp</span>, <span class="fu"><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm</a></span><span class="op">(</span><span class="va">chl</span> <span class="op">~</span> <span class="va">bmi</span> <span class="op">+</span> <span class="va">age</span> <span class="op">+</span> <span class="va">hyp</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="fu"><a href="pool.html">pool.syn</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>          term   estimate std.error statistic       df    p.value</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 (Intercept) 149.152519  59.14165 2.5219541 1852.746 0.01175371</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2         bmi   1.356159   2.05894 0.6586684 2346.742 0.51017334</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3    age40-59  12.997701  22.39382 0.5804146  657.206 0.56183401</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4    age60-99   2.609238  20.72175 0.1259178 2068.888 0.89980921</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5      hypyes  15.886792  18.96335 0.8377628 1331.575 0.40231425</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>          term   estimate std.error  statistic        df    p.value</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 (Intercept) 132.764447 69.966414  1.8975454  201.7922 0.05918374</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2         bmi   2.210319  2.505653  0.8821326  229.0237 0.37863000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3    age40-59   2.914441 20.249032  0.1439299  747.1596 0.88559463</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4    age60-99  -2.214492 21.309557 -0.1039201 5766.9208 0.91723635</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5      hypyes   5.938400 20.149044  0.2947237  361.5072 0.76837414</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

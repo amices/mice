@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">mice</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.20.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.20.4</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -47,6 +47,56 @@
       <small>Source: <a href="https://github.com/amices/mice/blob/HEAD/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="3.20.4" id="mice-3204">mice 3.20.4<a class="anchor" aria-label="anchor" href="#mice-3204"></a></h2>
+<div class="section level4">
+<h4 id="breaking-changes-3-20-4">Breaking changes<a class="anchor" aria-label="anchor" href="#breaking-changes-3-20-4"></a></h4>
+<ul><li>
+<p><strong>Categorical and tree methods now incorporate parameter uncertainty.</strong> <code><a href="../reference/mice.impute.polyreg.html">mice.impute.polyreg()</a></code>, <code><a href="../reference/mice.impute.polr.html">mice.impute.polr()</a></code>, <code><a href="../reference/mice.impute.lda.html">mice.impute.lda()</a></code> and <code><a href="../reference/mice.impute.cart.html">mice.impute.cart()</a></code> used the same fitted model in every imputation, so the imputations varied too little. These methods now fit the model to a bootstrap sample of the observed cases. Imputations will differ from previous versions. For <code>polyreg</code> and <code>polr</code>, the bootstrap leaves out the augmented records, so a rare category cannot disappear from the model. Set <code>bootstrap = FALSE</code> for the old behaviour, e.g. by <code>blots = list(age = list(bootstrap = FALSE))</code>.</p>
+<p>The table gives the coverage of the 95% confidence interval in a simulation with and without the bootstrap (600 replications, <code>n = 100</code>, <code>m = 20</code>, 50% of the outcome missing at random given a complete covariate). The mean is the proportion of the first category, or the mean of a numeric outcome. The slope is from a linear regression of the covariate on the indicator of the first category, or of a numeric outcome on the covariate.</p>
+<table class="table"><colgroup><col width="24%"><col width="20%"><col width="16%"><col width="21%"><col width="17%"></colgroup><thead><tr><th>Method</th>
+<th align="right">Mean, without</th>
+<th align="right">Mean, with</th>
+<th align="right">Slope, without</th>
+<th align="right">Slope, with</th>
+</tr></thead><tbody><tr><td><code>polyreg</code></td>
+<td align="right">0.938</td>
+<td align="right">0.955</td>
+<td align="right">0.903</td>
+<td align="right">0.938</td>
+</tr><tr><td><code>polr</code></td>
+<td align="right">0.933</td>
+<td align="right">0.957</td>
+<td align="right">0.945</td>
+<td align="right">0.965</td>
+</tr><tr><td><code>lda</code></td>
+<td align="right">0.923</td>
+<td align="right">0.945</td>
+<td align="right">0.908</td>
+<td align="right">0.948</td>
+</tr><tr><td>
+<code>cart</code> (factor)</td>
+<td align="right">0.892</td>
+<td align="right">0.963</td>
+<td align="right">0.870</td>
+<td align="right">0.957</td>
+</tr><tr><td>
+<code>cart</code> (numeric)</td>
+<td align="right">0.902</td>
+<td align="right">0.967</td>
+<td align="right">0.810</td>
+<td align="right">0.910</td>
+</tr></tbody></table><p>The coverage for the slope of numeric <code>cart</code> remains below 0.95 because the slope is biased towards zero, both with and without the bootstrap.</p>
+</li>
+<li><p><code>augment()</code> no longer skips data augmentation when there is exactly one missing value. This changes imputations by <code>logreg</code>, <code>mnar.logreg</code>, <code>polyreg</code> and <code>polr</code> for variables with one missing value, and prevents extreme estimates under perfect prediction.</p></li>
+</ul></div>
+<div class="section level4">
+<h4 id="bug-fixes-3-20-4">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-3-20-4"></a></h4>
+<ul><li><p><code><a href="../reference/mice.impute.polyreg.html">mice.impute.polyreg()</a></code> and <code><a href="../reference/mice.impute.polr.html">mice.impute.polr()</a></code> swapped the two probabilities for an outcome with two categories when there was exactly one value to impute.</p></li>
+<li><p><code><a href="../reference/mice.impute.lda.html">mice.impute.lda()</a></code> assigned wrong labels if the outcome had a category without observations.</p></li>
+<li><p><code><a href="../reference/mice.impute.polr.html">mice.impute.polr()</a></code> failed if there were no predictors.</p></li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="3.20.3" id="mice-3203">mice 3.20.3<a class="anchor" aria-label="anchor" href="#mice-3203"></a></h2>
 <div class="section level4">
