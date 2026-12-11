@@ -28,6 +28,13 @@
 
 ### Bug fixes
 
+* **Two-level imputation with a singular model.** `mice.impute.2l.lmer()` drew
+  the random effects from the wrong distribution if `lmer()` gave a singular
+  fit, e.g. if the slopes do not vary between clusters. The imputations then
+  varied too little between clusters, especially in clusters without observed
+  data. In a simulation, the standard deviation between such clusters was about
+  4 times too small. Models with only a random intercept are not affected.
+
 * **Passive imputation of a new column.** With `data$bmi <- NA` and a passive
   method such as `"~ I(wgt / hgt^2)"`, `complete()` returned `TRUE` instead of
   the calculated values. This happened because a column with only `NA` is
