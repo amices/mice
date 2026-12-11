@@ -28,6 +28,11 @@
 
 ### Bug fixes
 
+* **Passive imputation of a new column.** With `data$bmi <- NA` and a passive
+  method such as `"~ I(wgt / hgt^2)"`, `complete()` returned `TRUE` instead of
+  the calculated values. This happened because a column with only `NA` is
+  logical. The column now gets the type of the calculated values.
+
 * **Formulas with a dot or without intercept.** `mice()` silently used the wrong
   predictors for some formulas in the argument `formulas`. Formulas like
   `bmi ~ . - hyp` and `bmi ~ .^2` were changed into `bmi ~ .`, so `hyp` was
