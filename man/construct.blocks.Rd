@@ -13,7 +13,10 @@ correspond to blocks. The block to which the list element applies is
 identified by its name, so list names must correspond to block names.
 The \code{formulas} argument is an alternative to the
 \code{predictorMatrix} argument that allows for more flexibility in
-specifying imputation models, e.g., for specifying interaction terms.}
+specifying imputation models, e.g., for specifying interaction terms.
+A dot stands for all variables that are not imputed by the formula, as in
+\code{bmi ~ .^2} or \code{bmi ~ . - hyp}. Univariate imputation models always
+include the intercept, so \code{bmi ~ 0 + age} is equal to \code{bmi ~ age}.}
 
 \item{predictorMatrix}{A numeric matrix of \code{length(blocks)} rows
 and \code{ncol(data)} columns, containing 0/1 data specifying

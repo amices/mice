@@ -427,19 +427,24 @@ sampler.univ <- function(
       formula <- reformulate(backticks(xnames), response = backticks(j))
       formula <- update(formula, ". ~ . ")
     } else {
-      formula <- as.formula(paste0(j, " ~ 1"))
+      formula <- reformulate("1", response = backticks(j))
     }
   }
 
   if (ct == "formula") {
     # move terms other than j from lhs to rhs
     ymove <- setdiff(lhs(formula), j)
-    formula <- update(formula, paste(j, " ~ . "))
+    formula <- update(formula, paste(backticks(j), " ~ . "))
     if (length(ymove) > 0L) {
       formula <- update(
         formula,
         paste("~ . + ", paste(backticks(ymove), collapse = "+"))
       )
+    }
+    # imputation methods add their own intercept, so ignore ~ 0 + x
+    # and ~ x - 1. The intercept is removed below.
+    if (attr(terms(formula), "intercept") == 0L) {
+      formula <- update(formula, ~ . + 1)
     }
   }
 

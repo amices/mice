@@ -333,6 +333,9 @@
 #' The \code{formulas} argument is an alternative to the
 #' \code{predictorMatrix} argument that allows for more flexibility in
 #' specifying imputation models, e.g., for specifying interaction terms.
+#' A dot stands for all variables that are not imputed by the formula, as in
+#' \code{bmi ~ .^2} or \code{bmi ~ . - hyp}. Univariate imputation models always
+#' include the intercept, so \code{bmi ~ 0 + age} is equal to \code{bmi ~ age}.
 #' @param calltype A character vector of \code{length(block)} elements
 #' that indicates how the imputation model is specified. Entries can
 #' one of two values: \code{"pred"} or \code{"formula"}. If
@@ -572,7 +575,7 @@ mice <- function(
   if (mp & !mb & !mf) {
     # blocks lead
     blocks <- check.blocks(blocks, data)
-    formulas <- check.formulas(formulas, blocks)
+    formulas <- check.formulas(formulas, data)
     predictorMatrix <- make.predictorMatrix(data, blocks)
     calltype <- make.calltype(calltype, predictorMatrix, formulas, "formula")
   }

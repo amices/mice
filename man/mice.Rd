@@ -122,7 +122,10 @@ correspond to blocks. The block to which the list element applies is
 identified by its name, so list names must correspond to block names.
 The \code{formulas} argument is an alternative to the
 \code{predictorMatrix} argument that allows for more flexibility in
-specifying imputation models, e.g., for specifying interaction terms.}
+specifying imputation models, e.g., for specifying interaction terms.
+A dot stands for all variables that are not imputed by the formula, as in
+\code{bmi ~ .^2} or \code{bmi ~ . - hyp}. Univariate imputation models always
+include the intercept, so \code{bmi ~ 0 + age} is equal to \code{bmi ~ age}.}
 
 \item{calltype}{A character vector of \code{length(block)} elements
 that indicates how the imputation model is specified. Entries can
@@ -658,6 +661,7 @@ Other contributors:
   \item Florian van Leeuwen \email{f.d.vanleeuwen@uu.nl} [contributor]
   \item Frederik Fabricius-Bjerre \email{frederik@fabriciusbjerre.dk} [contributor]
   \item Masayoshi Takahashi \email{mtakahashi615@g.chuo-u.ac.jp} [contributor]
+  \item Jonathan Bartlett \email{jonathan.bartlett1@lshtm.ac.uk} [contributor]
 }
 
 

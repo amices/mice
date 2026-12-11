@@ -26,6 +26,21 @@
   by `blots = list(bmi = list(abb = TRUE))`. See `?mice.impute.pmm` for when
   to use it.
 
+### Bug fixes
+
+* **Formulas with a dot or without intercept.** `mice()` silently used the wrong
+  predictors for some formulas in the argument `formulas`. Formulas like
+  `bmi ~ . - hyp` and `bmi ~ .^2` were changed into `bmi ~ .`, so `hyp` was
+  not removed, and interactions were not added. In formulas without
+  an intercept, like `bmi ~ 0 + chl` or `bmi ~ chl - 1`, the first column
+  of the design matrix, here `chl`, was dropped. Such formulas now include the
+  intercept. Imputations for these formulas will differ from
+  previous versions.
+
+* `mice()` no longer stops if both `blocks` and `formulas` are specified and a
+  formula contains a dot, or if a formula contains a dot or imputes a variable
+  and the data have names like `body mass`.
+
 # mice 3.20.4
 
 ### Breaking changes
