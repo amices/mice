@@ -5,7 +5,16 @@
 \alias{cart}
 \title{Imputation by classification and regression trees}
 \usage{
-mice.impute.cart(y, ry, x, wy = NULL, minbucket = 5, cp = 1e-04, ...)
+mice.impute.cart(
+  y,
+  ry,
+  x,
+  wy = NULL,
+  minbucket = 5,
+  cp = 1e-04,
+  bootstrap = TRUE,
+  ...
+)
 }
 \arguments{
 \item{y}{Vector to be imputed}
@@ -28,6 +37,13 @@ See \code{\link[rpart]{rpart.control}} for details.}
 lack of fit by a factor of cp is not attempted. See
 \code{\link[rpart]{rpart.control}} for details.}
 
+\item{bootstrap}{A logical indicating whether the model should be fitted to
+a bootstrap sample of the observed cases, so that the imputations
+incorporate the uncertainty of the model parameters. The default is
+\code{TRUE}. The value \code{FALSE} fits the model to the observed cases, as
+in \code{mice 3.20.3} and before. Use \code{blots} to set this argument for
+one variable.}
+
 \item{...}{Other named arguments passed down to \code{rpart()}.}
 }
 \value{
@@ -43,11 +59,14 @@ Imputes univariate missing data using classification and regression trees.
 Imputation of \code{y} by classification and regression trees. The procedure
 is as follows:
 \enumerate{
+\item Draw a bootstrap sample from the observed cases;
 \item Fit a classification or regression tree by recursive partitioning;
 \item For each \code{ymis}, find the terminal node they end up according to the fitted tree;
 \item Make a random draw among the member in the node, and take the observed value from that
 draw as the imputation.
 }
+Doove et al. (2014) fit the tree to the observed cases, without
+the bootstrap. Specify \code{bootstrap = FALSE} to use their procedure.
 }
 \examples{
 imp <- mice(nhanes2, meth = "cart", minbucket = 4)

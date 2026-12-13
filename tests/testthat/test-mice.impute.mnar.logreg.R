@@ -40,3 +40,13 @@ test_that("MICE-IMPUTE-MNAR-LOGREG-004: mice() runs with method mnar.logreg", {
   expect_false(anyNA(cmp))
   expect_s3_class(cmp$X, "factor")
 })
+
+test_that("MICE-IMPUTE-MNAR-LOGREG-005: ums applies to the second level in any order", {
+  # levels not in alphabetical order
+  y2 <- factor(as.character(y), levels = c("yes", "no"))
+  set.seed(1)
+  lo <- mice.impute.mnar.logreg(y2, ry, x, ums = "-20")
+  hi <- mice.impute.mnar.logreg(y2, ry, x, ums = "20")
+  expect_true(all(lo == "yes"))
+  expect_true(all(hi == "no"))
+})

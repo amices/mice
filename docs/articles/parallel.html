@@ -31,7 +31,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">mice</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.20.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.20.4</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -74,7 +74,7 @@
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Parallel imputation</h1>
             
-            <h4 data-toc-skip class="date">2026-12-05</h4>
+            <h4 data-toc-skip class="date">2026-12-10</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/amices/mice/blob/HEAD/vignettes/parallel.Rmd" class="external-link"><code>vignettes/parallel.Rmd</code></a></small>
       <div class="d-none name"><code>parallel.Rmd</code></div>
@@ -256,10 +256,10 @@ sampler. The usual analysis and pooling steps are unchanged:</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/with.mids.html">with</a></span><span class="op">(</span><span class="va">imp</span>, <span class="fu"><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm</a></span><span class="op">(</span><span class="va">wgt</span> <span class="op">~</span> <span class="va">age</span> <span class="op">+</span> <span class="va">hgt</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="fu"><a href="../reference/pool.html">pool</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt;          term   estimate  std.error statistic       df      p.value</span></span>
-<span><span class="co">#&gt; 1 (Intercept) -9.2307298 2.05918173 -4.482717 732.8193 8.550317e-06</span></span>
-<span><span class="co">#&gt; 2         age  2.3410638 0.19104065 12.254271 718.4590 1.738862e-31</span></span>
-<span><span class="co">#&gt; 3         hgt  0.1901132 0.02827777  6.723060 728.7687 3.593962e-11</span></span></code></pre></div>
+<span><span class="co">#&gt;          term  estimate  std.error statistic       df      p.value</span></span>
+<span><span class="co">#&gt; 1 (Intercept) -9.110470 2.09141458 -4.356128 560.8754 1.574323e-05</span></span>
+<span><span class="co">#&gt; 2         age  2.349999 0.19472495 12.068300 494.7803 1.418405e-29</span></span>
+<span><span class="co">#&gt; 3         hgt  0.188627 0.02879496  6.550695 522.6460 1.373061e-10</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="adding-iterations">Adding iterations<a class="anchor" aria-label="anchor" href="#adding-iterations"></a>

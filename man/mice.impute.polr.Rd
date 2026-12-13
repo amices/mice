@@ -13,6 +13,7 @@ mice.impute.polr(
   nnet.trace = FALSE,
   nnet.MaxNWts = 1500,
   polr.to.loggedEvents = FALSE,
+  bootstrap = TRUE,
   ...
 )
 }
@@ -40,6 +41,13 @@ indicates locations in \code{y} for which imputations are created.}
 to the \code{multinom()} function should be written to \code{loggedEvents}.
 The default is \code{FALSE}.}
 
+\item{bootstrap}{A logical indicating whether the model should be fitted to
+a bootstrap sample of the observed cases, so that the imputations
+incorporate the uncertainty of the model parameters. The default is
+\code{TRUE}. The value \code{FALSE} fits the model to the observed cases, as
+in \code{mice 3.20.3} and before. Use \code{blots} to set this argument for
+one variable.}
+
 \item{...}{Other named arguments.}
 }
 \value{
@@ -61,8 +69,14 @@ By default, ordered factors with more than two levels are imputed by
 The algorithm of \code{mice.impute.polr} uses the function \code{polr()} from
 the \code{MASS} package.
 
-In order to avoid bias due to perfect prediction, the algorithm augment the
-data according to the method of White, Daniel and Royston (2010).
+The model is fitted to a bootstrap sample of the observed cases in order to
+incorporate the uncertainty of the model parameters.
+
+In order to avoid bias due to perfect prediction, the algorithm augments the
+data according to the method of White, Daniel and Royston (2010). The
+bootstrap resamples the observed cases only. The augmented records are
+calculated from the original data and always take part in the fit, so a
+rare category cannot disappear from the bootstrap sample.
 
 The call to \code{polr} might fail, usually because the data are very sparse.
 In that case, \code{multinom} is tried as a fallback.

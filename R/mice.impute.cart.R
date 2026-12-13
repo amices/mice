@@ -12,17 +12,26 @@
 #' @param cp Complexity parameter. Any split that does not decrease the overall
 #' lack of fit by a factor of cp is not attempted. See
 #' \code{\link[rpart]{rpart.control}} for details.
+#' @param bootstrap A logical indicating whether the model should be fitted to
+#' a bootstrap sample of the observed cases, so that the imputations
+#' incorporate the uncertainty of the model parameters. The default is
+#' \code{TRUE}. The value \code{FALSE} fits the model to the observed cases, as
+#' in \code{mice 3.20.3} and before. Use \code{blots} to set this argument for
+#' one variable.
 #' @param ... Other named arguments passed down to \code{rpart()}.
 #' @return Numeric vector of length \code{sum(!ry)} with imputations
 #' @details
 #' Imputation of \code{y} by classification and regression trees. The procedure
 #' is as follows:
 #' \enumerate{
+#' \item Draw a bootstrap sample from the observed cases;
 #' \item Fit a classification or regression tree by recursive partitioning;
 #' \item For each \code{ymis}, find the terminal node they end up according to the fitted tree;
 #' \item Make a random draw among the member in the node, and take the observed value from that
 #' draw as the imputation.
 #' }
+#' Doove et al. (2014) fit the tree to the observed cases, without
+#' the bootstrap. Specify \code{bootstrap = FALSE} to use their procedure.
 #' @seealso \code{\link{mice}}, \code{\link{mice.impute.rf}},
 #' \code{\link[rpart]{rpart}}, \code{\link[rpart]{rpart.control}}
 #' @author Lisa Doove, Stef van Buuren, Elise Dusseldorp, 2012
@@ -53,6 +62,7 @@ mice.impute.cart <- function(
   wy = NULL,
   minbucket = 5,
   cp = 1e-04,
+  bootstrap = TRUE,
   ...
 ) {
   install.on.demand("rpart")
@@ -66,9 +76,13 @@ mice.impute.cart <- function(
     dimnames(x) <- list(NULL, "int")
   }
 
-  xobs <- data.frame(x[ry, , drop = FALSE])
+  obs <- which(ry)
+  if (bootstrap) {
+    obs <- obs[sample.int(length(obs), replace = TRUE)]
+  }
+  xobs <- data.frame(x[obs, , drop = FALSE], row.names = NULL)
   xmis <- data.frame(x[wy, , drop = FALSE])
-  yobs <- y[ry]
+  yobs <- y[obs]
   if (!is.factor(yobs)) {
     fit <- rpart::rpart(
       yobs ~ .,

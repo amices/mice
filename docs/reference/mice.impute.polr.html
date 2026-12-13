@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">mice</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.20.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.20.4</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -63,6 +63,7 @@
 <span>  nnet.trace <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  nnet.MaxNWts <span class="op">=</span> <span class="fl">1500</span>,</span>
 <span>  polr.to.loggedEvents <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  bootstrap <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -110,6 +111,15 @@ to the <code>multinom()</code> function should be written to <code>loggedEvents<
 The default is <code>FALSE</code>.</p></dd>
 
 
+<dt id="arg-bootstrap">bootstrap<a class="anchor" aria-label="anchor" href="#arg-bootstrap"></a></dt>
+<dd><p>A logical indicating whether the model should be fitted to
+a bootstrap sample of the observed cases, so that the imputations
+incorporate the uncertainty of the model parameters. The default is
+<code>TRUE</code>. The value <code>FALSE</code> fits the model to the observed cases, as
+in <code>mice 3.20.3</code> and before. Use <code>blots</code> to set this argument for
+one variable.</p></dd>
+
+
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>Other named arguments.</p></dd>
 
@@ -129,8 +139,13 @@ model is also known as the cumulative link model.</p>
 <code>mice.impute.polr</code>.</p>
 <p>The algorithm of <code>mice.impute.polr</code> uses the function <code>polr()</code> from
 the <code>MASS</code> package.</p>
-<p>In order to avoid bias due to perfect prediction, the algorithm augment the
-data according to the method of White, Daniel and Royston (2010).</p>
+<p>The model is fitted to a bootstrap sample of the observed cases in order to
+incorporate the uncertainty of the model parameters.</p>
+<p>In order to avoid bias due to perfect prediction, the algorithm augments the
+data according to the method of White, Daniel and Royston (2010). The
+bootstrap resamples the observed cases only. The augmented records are
+calculated from the original data and always take part in the fit, so a
+rare category cannot disappear from the bootstrap sample.</p>
 <p>The call to <code>polr</code> might fail, usually because the data are very sparse.
 In that case, <code>multinom</code> is tried as a fallback.
 If the local flag <code>polr.to.loggedEvents</code> is set to TRUE,

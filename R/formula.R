@@ -270,6 +270,38 @@ mice.expand.dots <- function(formula, data) {
 
   y <- lhs(formula)
   x <- setdiff(colnames(data), y)
-  fs <- paste(paste(y, collapse = "+"), "~", paste(x, collapse = "+"))
-  as.formula(fs)
+  rhs <- replace.dot(formula[[length(formula)]], sum.names(x))
+  if (hasdot(rhs)) {
+    stop(
+      "Cannot use `.` inside a function in a formula: ",
+      paste(deparse(formula), collapse = " "),
+      call. = FALSE
+    )
+  }
+  f <- as.formula(call("~", sum.names(y), rhs), env = environment(formula))
+  # work out operators, so that e.g. x is not a predictor in y ~ . - x
+  formula(terms(f, simplify = TRUE))
+}
+
+# The sum of the variables as an expression, e.g. a + b
+sum.names <- function(x) {
+  if (length(x) == 0L) {
+    return(1)
+  }
+  Reduce(function(a, b) call("+", a, b), lapply(x, as.name))
+}
+
+# Replaces the dot in expression f by expression x, also if the dot is
+# an operand of a formula operator, as in .^2 or (. - x)
+replace.dot <- function(f, x) {
+  if (identical(f, as.name("."))) {
+    return(x)
+  }
+  operators <- c("+", "-", "*", "/", ":", "^", "%in%", "(")
+  if (is.call(f) && as.character(f[[1L]])[1L] %in% operators) {
+    for (i in seq_along(f)[-1L]) {
+      f[[i]] <- replace.dot(f[[i]], x)
+    }
+  }
+  f
 }

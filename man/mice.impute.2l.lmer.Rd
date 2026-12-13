@@ -46,9 +46,8 @@ Data are missing systematically if they have not been measured, e.g., in the
 case where we combine data from different sources. Data are missing sporadically
 if they have been partially observed.
 
-While the method is fully Bayesian, it may fix parameters of the
-variance-covariance matrix or the random effects to their estimated
-value in cases where creating draws from the posterior is not
+While the method is fully Bayesian, it may fix the random
+effects to their estimated value in cases where creating draws from the posterior is not
 possible. The procedure throws a warning when this happens.
 
 If \code{lme4::lmer()} fails, the procedure prints the warning

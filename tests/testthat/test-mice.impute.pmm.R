@@ -140,3 +140,70 @@ test_that("MICE-IMPUTE-PMM-006: cancor with many junk variables does not crash",
     )
   )
 })
+
+# ---- approximate Bayesian bootstrap ----
+
+y <- br[r, "tv"]
+
+test_that("MICE-IMPUTE-PMM-007: abb imputes observed values", {
+  set.seed(1)
+  for (wy in list(wy1, wy2, wy3, wy4)) {
+    z <- mice.impute.pmm(y, ry, x, wy = wy, abb = TRUE)
+    expect_length(z, sum(wy))
+    expect_true(all(z %in% y[ry]))
+  }
+  z <- mice.impute.pmm(y, ry, x, abb = TRUE, use.matcher = TRUE)
+  expect_true(all(z %in% y[ry]))
+})
+
+test_that("MICE-IMPUTE-PMM-008: abb respects exclude and trim", {
+  set.seed(1)
+  z <- mice.impute.pmm(y, ry, x, wy = wy2, abb = TRUE, exclude = 15:25)
+  expect_false(any(z %in% 15:25))
+  f <- factor(c("a", rep(c("b", "c"), 20), NA, NA))
+  v <- cbind(v = seq_along(f))
+  z <- replicate(
+    50,
+    as.character(mice.impute.pmm(f, !is.na(f), v, abb = TRUE, trim = 2L))
+  )
+  expect_true(all(z %in% c("b", "c")))
+})
+
+test_that("MICE-IMPUTE-PMM-009: abb handles predictors lost in the bootstrap", {
+  # dummy with a single case, duplicate predictor
+  v <- cbind(d = c(1, rep(0, 29)), a = 1:30, b = 1:30)
+  w <- c(NA, 2:29, NA) + 0.5
+  set.seed(1)
+  z <- replicate(20, mice.impute.pmm(w, !is.na(w), v, abb = TRUE))
+  expect_true(all(z %in% w[!is.na(w)]))
+})
+
+test_that("MICE-IMPUTE-PMM-010: abb increases the between-imputation variance", {
+  set.seed(1)
+  n <- 400
+  w <- rnorm(n)
+  w[1:200] <- NA
+  v <- matrix(0, n, 0)
+  between <- function(abb) {
+    var(replicate(
+      300,
+      mean(mice.impute.pmm(w, !is.na(w), v, abb = abb))
+    ))
+  }
+  # Expected ratio is 2: bootstrap of 200 donors, then 200 draws
+  expect_gt(between(TRUE) / between(FALSE), 1.5)
+})
+
+test_that("MICE-IMPUTE-PMM-011: abb can be set for one variable", {
+  imp0 <- mice(nhanes, m = 2, maxit = 1, seed = 1, print = FALSE)
+  imp1 <- mice(
+    nhanes,
+    m = 2,
+    maxit = 1,
+    seed = 1,
+    print = FALSE,
+    blots = list(chl = list(abb = TRUE))
+  )
+  expect_identical(imp0$imp$bmi[, 1], imp1$imp$bmi[, 1])
+  expect_false(identical(imp0$imp$chl, imp1$imp$chl))
+})

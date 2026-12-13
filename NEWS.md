@@ -1,3 +1,106 @@
+# mice 3.20.4.9000
+
+### Breaking changes
+
+* **Factor levels keep their order in the imputation model.**
+  `mice.impute.logreg()`, `mice.impute.polyreg()`, `mice.impute.polr()` and
+  `mice.impute.mnar.logreg()` sorted the levels of unordered factors
+  alphabetically. Two methods gave unexpected results if the levels were
+  in a different order, e.g. `yes`, `no`. In `mnar.logreg`, the shift `ums`
+  applied to the wrong level, so it worked in the opposite direction. In
+  `polr`, an unordered factor with levels `low`, `mid`, `high` was modelled
+  in the order `high`, `low`, `mid`. Imputations will differ from previous
+  versions for unordered factors with levels that are not in alphabetical
+  order. For `logreg` and `polyreg`, the distribution of the imputations is
+  essentially the same.
+
+### New features
+
+* **Approximate Bayesian bootstrap for predictive mean matching.**
+  `mice.impute.pmm()` gains the argument `abb`. With `abb = TRUE`, each
+  imputation bootstraps the observed cases, both to estimate the regression
+  weights and as donors. This accounts for the uncertainty about the donors,
+  which otherwise leads to confidence intervals that are too narrow if there
+  are many missing values and few predictors (#757, #758). The default
+  `abb = FALSE` produces the same imputations as before. Set for one variable
+  by `blots = list(bmi = list(abb = TRUE))`. See `?mice.impute.pmm` for when
+  to use it.
+
+### Bug fixes
+
+* **Two-level imputation with a singular model.** `mice.impute.2l.lmer()` drew
+  the random effects from the wrong distribution if `lmer()` gave a singular
+  fit, e.g. if the slopes do not vary between clusters. The imputations then
+  varied too little between clusters, especially in clusters without observed
+  data. In a simulation, the standard deviation between such clusters was about
+  4 times too small. Models with only a random intercept are not affected.
+
+* **Passive imputation of a new column.** With `data$bmi <- NA` and a passive
+  method such as `"~ I(wgt / hgt^2)"`, `complete()` returned `TRUE` instead of
+  the calculated values. This happened because a column with only `NA` is
+  logical. The column now gets the type of the calculated values.
+
+* **Formulas with a dot or without intercept.** `mice()` silently used the wrong
+  predictors for some formulas in the argument `formulas`. Formulas like
+  `bmi ~ . - hyp` and `bmi ~ .^2` were changed into `bmi ~ .`, so `hyp` was
+  not removed, and interactions were not added. In formulas without
+  an intercept, like `bmi ~ 0 + chl` or `bmi ~ chl - 1`, the first column
+  of the design matrix, here `chl`, was dropped. Such formulas now include the
+  intercept. Imputations for these formulas will differ from
+  previous versions.
+
+* `mice()` no longer stops if both `blocks` and `formulas` are specified and a
+  formula contains a dot, or if a formula contains a dot or imputes a variable
+  and the data have names like `body mass`.
+
+# mice 3.20.4
+
+### Breaking changes
+
+* **Categorical and tree methods now incorporate parameter uncertainty.**
+  `mice.impute.polyreg()`, `mice.impute.polr()`, `mice.impute.lda()` and
+  `mice.impute.cart()` used the same fitted model in every imputation, so
+  the imputations varied too little. These methods now fit the model to a
+  bootstrap sample of the observed cases. Imputations will differ from
+  previous versions. For `polyreg` and `polr`, the bootstrap leaves out the
+  augmented records, so a rare category cannot disappear from the model.
+  Set `bootstrap = FALSE` for the old behaviour, e.g. by
+  `blots = list(age = list(bootstrap = FALSE))`.
+
+  The table gives the coverage of the 95% confidence interval in a
+  simulation with and without the bootstrap (600 replications, `n = 100`,
+  `m = 20`, 50% of the outcome missing at random given a complete covariate).
+  The mean is the proportion of the first category, or the mean of a numeric
+  outcome. The slope is from a linear regression of the covariate on the
+  indicator of the first category, or of a numeric outcome on the covariate.
+
+  | Method           | Mean, without | Mean, with | Slope, without | Slope, with |
+  |------------------|--------------:|-----------:|---------------:|------------:|
+  | `polyreg`        |         0.938 |      0.955 |          0.903 |       0.938 |
+  | `polr`           |         0.933 |      0.957 |          0.945 |       0.965 |
+  | `lda`            |         0.923 |      0.945 |          0.908 |       0.948 |
+  | `cart` (factor)  |         0.892 |      0.963 |          0.870 |       0.957 |
+  | `cart` (numeric) |         0.902 |      0.967 |          0.810 |       0.910 |
+
+  The coverage for the slope of numeric `cart` remains below 0.95 because the
+  slope is biased towards zero, both with and without the bootstrap.
+
+* `augment()` no longer skips data augmentation when there is exactly one
+  missing value. This changes imputations by `logreg`, `mnar.logreg`,
+  `polyreg` and `polr` for variables with one missing value, and prevents
+  extreme estimates under perfect prediction.
+
+### Bug fixes
+
+* `mice.impute.polyreg()` and `mice.impute.polr()` swapped the two
+  probabilities for an outcome with two categories when there was exactly one
+  value to impute.
+
+* `mice.impute.lda()` assigned wrong labels if the outcome had a category
+  without observations.
+
+* `mice.impute.polr()` failed if there were no predictors.
+
 # mice 3.20.3
 
 ### New features

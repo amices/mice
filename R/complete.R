@@ -113,9 +113,10 @@ complete.mids <- function(
     stop("'action' not recognized")
   }
 
+  new <- new.passive(data)
   mylist <- vector("list", length = length(idx))
   for (j in seq_along(idx)) {
-    mylist[[j]] <- single.complete(data$data, data$where, data$imp, idx[j])
+    mylist[[j]] <- single.complete(data$data, data$where, data$imp, idx[j], new)
   }
 
   if (shape == "stacked") {
@@ -157,7 +158,25 @@ complete.mids <- function(
   }
 }
 
-single.complete <- function(data, where, imp, ell) {
+# Returns the new columns made by passive imputation, as in data$bmi <- NA.
+# Such a column is logical, but this does not tell the type of the imputations.
+new.passive <- function(imp) {
+  out <- character(0)
+  for (h in names(imp$blocks)) {
+    j <- imp$blocks[[h]]
+    if (
+      length(j) == 1L &&
+        isTRUE(is.passive(imp$method[h])) &&
+        is.logical(imp$data[[j]]) &&
+        all(is.na(imp$data[[j]]))
+    ) {
+      out <- c(out, j)
+    }
+  }
+  out
+}
+
+single.complete <- function(data, where, imp, ell, new = character(0)) {
   if (ell == 0L) {
     return(data)
   }
@@ -176,7 +195,7 @@ single.complete <- function(data, where, imp, ell) {
       data[where[, j], j] <- NA
     } else {
       values <- imp[[j]][, ell]
-      if (is.logical(data[[j]])) {
+      if (is.logical(data[[j]]) && !names(data)[j] %in% new) {
         values <- as.logical(values)
       }
       if (sum(where[, j]) == nrow(imp[[j]])) {

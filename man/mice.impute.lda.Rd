@@ -4,7 +4,7 @@
 \alias{mice.impute.lda}
 \title{Imputation by linear discriminant analysis}
 \usage{
-mice.impute.lda(y, ry, x, wy = NULL, ...)
+mice.impute.lda(y, ry, x, wy = NULL, bootstrap = TRUE, ...)
 }
 \arguments{
 \item{y}{Vector to be imputed}
@@ -19,6 +19,13 @@ model is fitted. The \code{ry} generally distinguishes the observed
 
 \item{wy}{Logical vector of length \code{length(y)}. A \code{TRUE} value
 indicates locations in \code{y} for which imputations are created.}
+
+\item{bootstrap}{A logical indicating whether the model should be fitted to
+a bootstrap sample of the observed cases, so that the imputations
+incorporate the uncertainty of the model parameters. The default is
+\code{TRUE}. The value \code{FALSE} fits the model to the observed cases, as
+in \code{mice 3.20.3} and before. Use \code{blots} to set this argument for
+one variable.}
 
 \item{...}{Other named arguments. Not used.}
 }
@@ -40,15 +47,17 @@ This function can be called from within the Gibbs sampler by specifying
 faster and uses fewer resources than calling the function, but the statistical
 properties may not be as good (Brand, 1999).
 \code{\link{mice.impute.polyreg}}.
+
+The model is fitted to a bootstrap sample of the observed cases in order to
+incorporate the uncertainty of the model parameters. The method draws a new
+bootstrap sample if \code{lda()} fails, for example because a predictor is
+constant within groups. After 25 failures, the model is fitted to
+the observed cases.
 }
 \section{Warning}{
- The function does not incorporate the variability of the
-discriminant weight, so it is not 'proper' in the sense of Rubin. For small
-samples and rare categories in the \code{y}, variability of the imputed data
-could therefore be underestimated.
-
-Added: SvB June 2009 Tried to include bootstrap, but disabled since
-bootstrapping may easily lead to constant variables within groups.
+ A rare category can be absent from the bootstrap sample. The
+category is then not imputed in that step of the algorithm. Method
+\code{"polyreg"} does not have this problem.
 }
 
 \references{

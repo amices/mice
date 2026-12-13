@@ -74,3 +74,25 @@ test_that("MICE-IMPUTE-2L-LMER-004: fallback warning names the lmer error", {
     "lmer does not run \\(.+\\)"
   )
 })
+
+test_that("MICE-IMPUTE-2L-LMER-005: draws random effects if lmer fit is singular", {
+  # no variation between slopes, and y systematically missing in clusters 16-20
+  set.seed(6)
+  cl <- rep(1:20, each = 20)
+  x <- rnorm(400)
+  b <- rnorm(20, 0, 2)
+  y <- b[cl] + x + rnorm(400)
+  y[cl > 15] <- NA
+  ry <- !is.na(y)
+  fit <- suppressMessages(lme4::lmer(y ~ x + (1 + x | cl)))
+  expect_true(lme4::isSingular(fit))
+
+  # imputed means of the clusters without y should vary like the other clusters
+  means <- suppressMessages(replicate(50, {
+    imp <- mice.impute.2l.lmer(y, ry, cbind(x = x, cl = cl), c(x = 2, cl = -2))
+    tapply(imp - x[!ry], cl[!ry], mean)
+  }))
+  sd.int <- sqrt(lme4::VarCorr(fit)$cl[1, 1])
+  expect_gt(sd(means), 0.7 * sd.int)
+  expect_lt(sd(means), 1.4 * sd.int)
+})

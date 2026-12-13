@@ -61,6 +61,10 @@ iteration of \code{mice} by a user-specified quantity that can
 vary across subjects, to reflect systematic departures of the
 missing data from the data distribution imputed under MAR.
 
+For \code{mice.impute.mnar.logreg()}, the shift applies to the logit of the
+probability of the second level of the factor. A positive shift thus leads to
+more imputations of the second level.
+
 Specification of the NARFCS model is done by the \code{blots}
 argument of \code{mice()}. The \code{blots} parameter is a named
 list. For each variable to be imputed by

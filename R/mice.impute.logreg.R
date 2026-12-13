@@ -168,12 +168,6 @@ augment <- function(y, ry, x, wy, maxcat = 50) {
     return(list(y = y, ry = ry, x = x, wy = wy, w = rep(1, length(y))))
   }
 
-  ## skip augmentation if there is only 1 missing value 12jul2012
-  ## this need to be fixed 12jul2011
-  if (sum(!ry) == 1) {
-    return(list(y = y, ry = ry, x = x, wy = wy, w = rep(1, length(y))))
-  }
-
   # calculate values to augment
   mean <- apply(x, 2, mean, na.rm = TRUE)
   sd <- sqrt(apply(x, 2, var, na.rm = TRUE))
@@ -201,7 +195,8 @@ augment <- function(y, ry, x, wy, maxcat = 50) {
     if (is.ordered(y)) {
       ordered(levels(y)[c(y, e)], levels = levels(y))
     } else {
-      as.factor(levels(y)[c(y, e)])
+      # keep the order of the levels, without unobserved levels
+      factor(levels(y)[c(y, e)], levels = levels(y)[icod])
     }
   } else {
     c(y, e)

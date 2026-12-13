@@ -12,6 +12,7 @@ mice.impute.polyreg(
   nnet.maxit = 100,
   nnet.trace = FALSE,
   nnet.MaxNWts = 1500,
+  bootstrap = TRUE,
   ...
 )
 }
@@ -35,6 +36,13 @@ indicates locations in \code{y} for which imputations are created.}
 
 \item{nnet.MaxNWts}{Tuning parameter for \code{nnet()}.}
 
+\item{bootstrap}{A logical indicating whether the model should be fitted to
+a bootstrap sample of the observed cases, so that the imputations
+incorporate the uncertainty of the model parameters. The default is
+\code{TRUE}. The value \code{FALSE} fits the model to the observed cases, as
+in \code{mice 3.20.3} and before. Use \code{blots} to set this argument for
+one variable.}
+
 \item{...}{Other named arguments.}
 }
 \value{
@@ -46,24 +54,28 @@ Imputes missing data in a categorical variable using polytomous regression
 }
 \details{
 The function \code{mice.impute.polyreg()} imputes categorical response
-variables by the Bayesian polytomous regression model. See J.P.L. Brand
-(1999), Chapter 4, Appendix B.
+variables by a polytomous regression model. The uncertainty of the model
+parameters is incorporated by the bootstrap.
 
 By default, unordered factors with more than two levels are imputed by
 \code{mice.impute.polyreg()}.
 
 The method consists of the following steps:
 \enumerate{
+\item Draw a bootstrap sample from the observed cases
 \item Fit categorical response as a multinomial model
-\item Compute predicted categories
-\item Add appropriate noise to predictions
+\item Compute the probability of each category
+\item Draw the imputed category from these probabilities
 }
 
 The algorithm of \code{mice.impute.polyreg} uses the function
 \code{multinom()} from the \code{nnet} package.
 
-In order to avoid bias due to perfect prediction, the algorithm augment the
-data according to the method of White, Daniel and Royston (2010).
+In order to avoid bias due to perfect prediction, the algorithm augments the
+data according to the method of White, Daniel and Royston (2010). The
+bootstrap resamples the observed cases only. The augmented records are
+calculated from the original data and always take part in the fit, so a
+rare category cannot disappear from the bootstrap sample.
 }
 \references{
 Van Buuren, S., Groothuis-Oudshoorn, K. (2011). \code{mice}: Multivariate

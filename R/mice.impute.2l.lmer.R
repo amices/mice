@@ -7,9 +7,8 @@
 #' case where we combine data from different sources. Data are missing sporadically
 #' if they have been partially observed.
 #'
-#' While the method is fully Bayesian, it may fix parameters of the
-#' variance-covariance matrix or the random effects to their estimated
-#' value in cases where creating draws from the posterior is not
+#' While the method is fully Bayesian, it may fix the random
+#' effects to their estimated value in cases where creating draws from the posterior is not
 #' possible. The procedure throws a warning when this happens.
 #'
 #' If \code{lme4::lmer()} fails, the procedure prints the warning
@@ -151,20 +150,12 @@ mice.impute.2l.lmer <- function(
   df.psi <- nrow(rancoef)
   temp.psi.star <- stats::rWishart(1, df.psi, diag(nrow(lambda)))[,, 1]
   temp <- MASS::ginv(lambda)
-  ev <- eigen(temp)
-  if (sum(ev$values > 0) == length(ev$values)) {
-    deco <- ev$vectors %*% diag(sqrt(ev$values), nrow = length(ev$values))
-    psi.star <- MASS::ginv(deco %*% temp.psi.star %*% t(deco))
-  } else {
-    try(temp.svd <- svd(lambda))
-    if (!inherits(temp.svd, "try-error")) {
-      deco <- temp.svd$u %*% diag(sqrt(temp.svd$d), nrow = length(temp.svd$d))
-      psi.star <- MASS::ginv(deco %*% temp.psi.star %*% t(deco))
-    } else {
-      psi.star <- temp
-      warning("psi fixed to estimate")
-    }
-  }
+  # eigenvalues are 0 if lambda is singular, e.g. if lmer() estimates the
+  # variance of a random effect as 0, and may be negative by rounding
+  ev <- eigen(temp, symmetric = TRUE)
+  deco <- ev$vectors %*%
+    diag(sqrt(pmax(ev$values, 0)), nrow = length(ev$values))
+  psi.star <- MASS::ginv(deco %*% temp.psi.star %*% t(deco))
 
   # Calculate myi, vyi and drawing bi per cluster
   for (jj in lev) {
