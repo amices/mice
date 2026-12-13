@@ -9,11 +9,11 @@
 # do not depend on the number of cores.
 
 library(mice)
-library(parallel)
+library(future.apply)
 
 nsim <- 1000 # number of replications
 m <- 20 # number of imputations
-cores <- if (.Platform$OS.type == "windows") 1 else min(8, detectCores())
+plan(multisession, workers = max(1, parallelly::availableCores() - 2))
 
 # Data ---------------------------------------------------------------------
 
@@ -111,7 +111,13 @@ analyse <- function(data, design) {
 }
 
 simulate <- function(seed, design, n, r2, p, mechanism, true) {
-  set.seed(seed)
+  # explicit kinds: future.seed = TRUE leaves the workers with L'Ecuyer-CMRG
+  set.seed(
+    seed,
+    kind = "Mersenne-Twister",
+    normal.kind = "Inversion",
+    sample.kind = "Rejection"
+  )
   complete <- designs[[design]](n, r2)
   data <- amputate(complete, design, p, mechanism)
   methods <- c("pmm", "abb", if (design != "factor") "norm")
@@ -177,7 +183,7 @@ for (s in seq_len(nrow(scenarios))) {
   set.seed(1)
   big <- designs[[sc$design]](1e6, sc$r2)
   true <- analyse(big, sc$design)[c(1, 3)]
-  sims <- mclapply(
+  sims <- future_lapply(
     seq_len(nsim),
     function(seed) {
       tryCatch(
@@ -185,7 +191,10 @@ for (s in seq_len(nrow(scenarios))) {
         error = function(e) conditionMessage(e)
       )
     },
-    mc.cores = cores
+    future.seed = TRUE,
+    # the functions in the list designs call other functions of this script,
+    # which future does not find by itself
+    future.globals = structure(TRUE, add = as.vector(lsf.str()))
   )
   ok <- vapply(sims, is.matrix, NA)
   if (any(!ok)) {

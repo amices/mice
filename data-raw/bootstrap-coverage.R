@@ -20,13 +20,13 @@
 #   numeric y: the mean of y, and the slope of the regression of y on x1.
 
 library(mice)
-library(parallel)
+library(future.apply)
 stopifnot(packageVersion("mice") >= "3.20.4")
 
 nsim <- 600 # number of replications
 n <- 100 # sample size
 m <- 20 # number of imputations
-cores <- if (.Platform$OS.type == "windows") 1 else min(8, detectCores())
+plan(multisession, workers = max(1, parallelly::availableCores() - 2))
 
 # label in the table, and method of mice()
 conditions <- c(
@@ -55,7 +55,13 @@ analyse <- function(data, numeric) {
 
 # one replication: array of estimate by estimand by bootstrap
 simulate <- function(seed, method, numeric) {
-  set.seed(seed)
+  # explicit kinds: future.seed = TRUE leaves the workers with L'Ecuyer-CMRG
+  set.seed(
+    seed,
+    kind = "Mersenne-Twister",
+    normal.kind = "Inversion",
+    sample.kind = "Rejection"
+  )
   x1 <- rnorm(n)
   x2 <- rnorm(n)
   z <- x1 + 0.5 * x2
@@ -114,12 +120,12 @@ results <- do.call(
   rbind,
   lapply(names(conditions), function(label) {
     numeric <- label == "cart (numeric)"
-    sims <- mclapply(
+    sims <- future_lapply(
       seq_len(nsim),
       simulate,
       method = conditions[[label]],
       numeric = numeric,
-      mc.cores = cores
+      future.seed = TRUE
     )
     stopifnot(vapply(sims, is.numeric, logical(1)))
     sims <- simplify2array(sims) # statistic, estimand, bootstrap, replication
