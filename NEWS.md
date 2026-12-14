@@ -28,6 +28,10 @@
 
 ### Bug fixes
 
+* **Spaces in `ums`.** Methods `mnar.norm` and `mnar.logreg` failed if the
+  argument `ums` contained spaces, as in `"-3 + 2 * chl"`. Spaces are now
+  ignored.
+
 * **Two-level imputation with a singular model.** `mice.impute.2l.lmer()` drew
   the random effects from the wrong distribution if `lmer()` gave a singular
   fit, e.g. if the slopes do not vary between clusters. The imputations then
