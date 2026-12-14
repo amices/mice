@@ -74,7 +74,7 @@ summary.mira <- function(
   if (!is.null(dfcom)) {
     # overwrite df.residual by a user-specified value
     v$df.residual <- dfcom
-  } else if (!"df.residuals" %in% colnames(v)) {
+  } else if (!"df.residual" %in% colnames(v)) {
     # emergency call to df.residual
     v$df.residual <- get.dfcom(model)
   }

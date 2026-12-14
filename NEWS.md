@@ -28,6 +28,14 @@
 
 ### Bug fixes
 
+* **Degrees of freedom per term in `pool.table()`.** If the column
+  `df.residual` differed between terms, `pool.table()` used the value of the
+  first row for all terms. The degrees of freedom, p-values and confidence
+  intervals of the other terms were then wrong. `pool()` is not affected.
+  `pool.table()` now uses the value of each term, and gives an error if
+  `df.residual` differs between the imputations of one term. Thanks to
+  Mehmet Taha Eser (#833, #836).
+
 * **Two-level imputation with a singular model.** `mice.impute.2l.lmer()` drew
   the random effects from the wrong distribution if `lmer()` gave a singular
   fit, e.g. if the slopes do not vary between clusters. The imputations then

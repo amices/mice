@@ -45,6 +45,23 @@ pool.vector <- function(
     w$component <- factor(w$component, levels = unique(w$component))
   }
 
+  # Barnard-Rubin needs one complete-data df per parameter
+  key <- if (length(grp)) {
+    interaction(w[grp], drop = TRUE, lex.order = TRUE)
+  } else {
+    factor(rep.int(1L, nrow(w)))
+  }
+  n_dfcom <- tapply(w$.dfcom, key, function(x) length(unique(x)))
+  varies <- names(n_dfcom)[which(n_dfcom > 1L)]
+  if (length(varies)) {
+    stop(
+      "Complete-data df (`df.residual`) must be constant within each ",
+      "parameter. It varies for: ",
+      paste(varies, collapse = ", "),
+      call. = FALSE
+    )
+  }
+
   # Prefer using robust.se when tidy object contains it
   if (hasName(w, "robust.se")) {
     w$std.error <- w$robust.se
@@ -64,13 +81,7 @@ pool.vector <- function(
           .data$ubar + (1 + 1 / .data$m) * .data$b,
           eval(parse(text = custom.t))
         ),
-        dfcom = {
-          nu <- unique(.data$.dfcom)
-          if (length(nu) != 1L) {
-            stop("Complete-data df must be constant within each pooled term.")
-          }
-          nu
-        },
+        dfcom = .data$.dfcom[1L],
         df = barnard.rubin(.data$m, .data$b, .data$t, .data$dfcom),
         riv = (1 + 1 / .data$m) * .data$b / .data$ubar,
         lambda = (1 + 1 / .data$m) * .data$b / .data$t,
@@ -91,13 +102,7 @@ pool.vector <- function(
           .data$ubar + (1 / .data$m) * .data$b,
           eval(parse(text = custom.t))
         ),
-        dfcom = {
-          nu <- unique(.data$.dfcom)
-          if (length(nu) != 1L) {
-            stop("Complete-data df must be constant within each pooled term.")
-          }
-          nu
-        },
+        dfcom = .data$.dfcom[1L],
         df = (.data$m - 1) * (1 + (.data$ubar / (.data$b / .data$m)))^2,
         riv = (1 + 1 / .data$m) * .data$b / .data$ubar,
         lambda = NA_real_,
