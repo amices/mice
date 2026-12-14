@@ -32,6 +32,12 @@
   argument `ums` contained spaces, as in `"-3 + 2 * chl"`. Spaces are now
   ignored.
   
+* **Zero weights in `D3()`.** For weighted `lm()` and Gaussian `glm()`
+  models with some weights equal to 0, `D3()` returned `NaN` for the test
+  statistic and the p-value. Cases with zero weight now do not contribute to
+  the likelihood, as in `logLik.lm()`, so the result equals that of the
+  models fitted without those cases. Thanks to Mehmet Taha Eser (#835, #838).
+
 * **Negative adjusted R² in `pool.r.squared()`.** With `adjusted = TRUE`,
   `pool.r.squared()` lost the sign when transforming back, so a negative
   pooled adjusted R² was reported as positive, and the limits of the

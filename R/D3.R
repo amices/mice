@@ -96,8 +96,8 @@ D3 <- function(fit1, fit0 = NULL, dfcom = NULL, df.com = NULL) {
   }
 
   # For each imputed dataset, the deviance of the two models as fitted
-  dev1.M <- -2 * vapply(fit1, function(f) as.numeric(logLik(f)), numeric(1))
-  dev0.M <- -2 * vapply(fit0, function(f) as.numeric(logLik(f)), numeric(1))
+  dev1.M <- -2 * vapply(fit1, d3.loglik.fit, numeric(1))
+  dev0.M <- -2 * vapply(fit0, d3.loglik.fit, numeric(1))
 
   # For each imputed dataset, the deviance of the two models with all
   # parameters, including the nuisance parameters, fixed at their pooled

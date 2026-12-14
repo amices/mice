@@ -8,9 +8,10 @@
 # imputations, and d3.loglik() evaluates the log-likelihood of each fitted
 # model at the averaged parameters. The definitions follow
 # mitml::testModels(method = "D3"), so that both functions give the same
-# result. A d3.pars() method that returns NULL signals that the class is not
-# supported; D3() then constrains only the coefficients by fix.coef() and
-# re-estimates the nuisance parameters.
+# result, except that cases with zero weight are dropped, as in
+# stats::logLik.lm(). A d3.pars() method that returns NULL signals that the
+# class is not supported; D3() then constrains only the coefficients by
+# fix.coef() and re-estimates the nuisance parameters.
 
 d3.pars <- function(model) {
   UseMethod("d3.pars")
@@ -158,6 +159,15 @@ d3.loglik.lmerMod <- function(model, pars) {
   }))
   dev.fun <- lme4::devfun2(newobj)
   -dev.fun(pars = c(theta, sqrt(pars$sigma2))) / 2
+}
+
+# log-likelihood of a fitted model at its own estimates. For a Gaussian glm,
+# stats::logLik.glm() is -Inf if some weights are zero, so use the lm form.
+d3.loglik.fit <- function(model) {
+  if (inherits(model, "glm") && model$family$family == "gaussian") {
+    return(d3.loglik.lm(model, d3.pars.lm(model)))
+  }
+  as.numeric(logLik(model))
 }
 
 # elementwise mean of a list of parameter lists

@@ -32,3 +32,42 @@ test_that("D3 evaluates a weighted Gaussian model at its own MLE correctly", {
     )
   }
 })
+
+test_that("D3 drops cases with zero weight, as case deletion does (#835)", {
+  d <- data.frame(
+    x = 1:8, y = c(2, 1, 4, 3, 7, 4, 9, 8),
+    w = c(1, 2, 1, 2, 1, 0, 0, 0)
+  )
+  fit_lm <- function(data) lm(y ~ x, data = data, weights = w)
+  fit_glm <- function(data) {
+    glm(y ~ x, data = data, weights = w, family = gaussian)
+  }
+  for (fit in list(fit_lm, fit_glm)) {
+    full <- fit(d)
+    dropped <- fit(d[d$w > 0, ])
+    pars <- mice:::d3.pars(full)
+    expect_equal(pars$sigma2, mice:::d3.pars(dropped)$sigma2)
+    expect_equal(mice:::d3.loglik(full, pars), as.numeric(logLik(dropped)))
+    pars$beta <- pars$beta + c(0.2, -0.1)
+    expect_equal(mice:::d3.loglik(full, pars), mice:::d3.loglik(dropped, pars))
+  }
+
+  imp <- mice(nhanes, m = 2, maxit = 1, seed = 1, printFlag = FALSE)
+  w <- rep(c(1, 2, 0), length.out = 25)
+  ok <- w > 0
+  ref <- D3(
+    with(imp, lm(chl ~ age + bmi, weights = w, subset = ok)),
+    with(imp, lm(chl ~ age, weights = w, subset = ok))
+  )$result
+  z_lm <- D3(
+    with(imp, lm(chl ~ age + bmi, weights = w)),
+    with(imp, lm(chl ~ age, weights = w))
+  )$result
+  z_glm <- suppressWarnings(D3(
+    with(imp, glm(chl ~ age + bmi, weights = w)),
+    with(imp, glm(chl ~ age, weights = w))
+  )$result)
+  expect_true(all(is.finite(z_lm)))
+  expect_equal(z_lm, ref)
+  expect_equal(z_glm, ref)
+})
