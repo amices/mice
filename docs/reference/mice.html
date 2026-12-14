@@ -31,7 +31,7 @@ Generates Multivariate Imputations by Chained Equations (MICE)"><meta property="
 
     <a class="navbar-brand me-2" href="../index.html">mice</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.20.4</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.20.4.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -218,7 +218,10 @@ correspond to blocks. The block to which the list element applies is
 identified by its name, so list names must correspond to block names.
 The <code>formulas</code> argument is an alternative to the
 <code>predictorMatrix</code> argument that allows for more flexibility in
-specifying imputation models, e.g., for specifying interaction terms.</p></dd>
+specifying imputation models, e.g., for specifying interaction terms.
+A dot stands for all variables that are not imputed by the formula, as in
+<code>bmi ~ .^2</code> or <code>bmi ~ . - hyp</code>. Univariate imputation models always
+include the intercept, so <code>bmi ~ 0 + age</code> is equal to <code>bmi ~ age</code>.</p></dd>
 
 
 <dt id="arg-calltype">calltype<a class="anchor" aria-label="anchor" href="#arg-calltype"></a></dt>
@@ -663,6 +666,7 @@ data sets.</em> Dissertation. Rotterdam: Erasmus University.</p>
 <li><p>Florian van Leeuwen <a href="mailto:f.d.vanleeuwen@uu.nl">f.d.vanleeuwen@uu.nl</a> [contributor]</p></li>
 <li><p>Frederik Fabricius-Bjerre <a href="mailto:frederik@fabriciusbjerre.dk">frederik@fabriciusbjerre.dk</a> [contributor]</p></li>
 <li><p>Masayoshi Takahashi <a href="mailto:mtakahashi615@g.chuo-u.ac.jp">mtakahashi615@g.chuo-u.ac.jp</a> [contributor]</p></li>
+<li><p>Jonathan Bartlett <a href="mailto:jonathan.bartlett1@lshtm.ac.uk">jonathan.bartlett1@lshtm.ac.uk</a> [contributor]</p></li>
 </ul><p>Stef van Buuren <a href="mailto:stef.vanbuuren@tno.nl">stef.vanbuuren@tno.nl</a>, Karin
 Groothuis-Oudshoorn <a href="mailto:c.g.m.oudshoorn@utwente.nl">c.g.m.oudshoorn@utwente.nl</a>, 2000-2010, with
 contributions of Alexander Robitzsch, Gerko Vink, Shahab Jolani,

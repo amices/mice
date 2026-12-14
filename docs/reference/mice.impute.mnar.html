@@ -19,7 +19,7 @@ different MNAR assumptions on the conclusions."><meta property="og:image" conten
 
     <a class="navbar-brand me-2" href="../index.html">mice</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.20.4</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.20.4.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -129,6 +129,9 @@ NARFCS procedure shifts the imputations drawn at each
 iteration of <code>mice</code> by a user-specified quantity that can
 vary across subjects, to reflect systematic departures of the
 missing data from the data distribution imputed under MAR.</p>
+<p>For <code>mice.impute.mnar.logreg()</code>, the shift applies to the logit of the
+probability of the second level of the factor. A positive shift thus leads to
+more imputations of the second level.</p>
 <p>Specification of the NARFCS model is done by the <code>blots</code>
 argument of <code><a href="mice.html">mice()</a></code>. The <code>blots</code> parameter is a named
 list. For each variable to be imputed by

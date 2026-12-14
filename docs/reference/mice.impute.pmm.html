@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">mice</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.20.4</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.20.4.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -66,6 +66,7 @@
 <span>  trim <span class="op">=</span> <span class="fl">1L</span>,</span>
 <span>  ridge <span class="op">=</span> <span class="fl">1e-05</span>,</span>
 <span>  use.matcher <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  abb <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -153,6 +154,14 @@ be used as a "safe" alternative for tied data, only for reproducing
 results computed with an older <code>mice</code> version.</p></dd>
 
 
+<dt id="arg-abb">abb<a class="anchor" aria-label="anchor" href="#arg-abb"></a></dt>
+<dd><p>Logical. If <code>TRUE</code>, use the approximate Bayesian bootstrap
+to account for the uncertainty about the donors. See the section
+<em>Approximate Bayesian bootstrap</em>. The default is <code>FALSE</code>. Use
+<code>blots</code> to set this argument for one variable, e.g.
+<code>blots = list(bmi = list(abb = TRUE))</code>.</p></dd>
+
+
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>Other named arguments.</p></dd>
 
@@ -193,11 +202,46 @@ may therefore differ from those of the current version
 <p>The name <em>predictive mean matching</em> was proposed by Little (1988).</p>
     </div>
     <div class="section level2">
+    <h2 id="approximate-bayesian-bootstrap">Approximate Bayesian bootstrap<a class="anchor" aria-label="anchor" href="#approximate-bayesian-bootstrap"></a></h2>
+
+
+<p>The regression weights \(\dot\beta\) only determine which donors
+are selected. The imputed value itself comes from a donor. If a target case has
+few potential donors, another \(\dot\beta\) selects the same donors, so all
+imputations are based on the same few observed values. The
+between-imputation variance is then too small, and confidence intervals are
+too narrow.</p>
+<p>With <code>abb = TRUE</code>, each imputation draws a bootstrap sample from
+the observed cases, and uses it both to estimate the regression weights and as
+the set of donors. This is the approximate Bayesian bootstrap of Rubin and
+Schenker (1986), extended to predictive mean matching. The bootstrap replaces
+the draw of \(\dot\beta\) in the procedure above, so arguments
+<code>matchtype</code>, <code>ridge</code> and <code>ls.meth</code> have no effect.</p>
+<p>Consider <code>abb = TRUE</code> if about half of the values or more are missing,
+and at least one of the following holds:</p><ul><li><p>The imputation model has no predictors, or only categorical predictors;</p></li>
+<li><p>The missing values concentrate in a region with few observed values, e.g.
+because high values of a predictor are often missing;</p></li>
+<li><p>The target variable is a factor with few categories, and the data are
+not missing completely at random.</p></li>
+</ul><p>In simulations with 50\<!-- % missing data, \code{abb = TRUE} raised the -->
+coverage of the 95\<!-- % confidence interval in these situations from 0.82--0.97 -->
+to 0.93–0.98. The gain was largest if all predictors were categorical.
+There was little difference with 20\<!-- % missing data, or with several -->
+numeric predictors and data missing completely at random. The bootstrap
+corrects the variance, but not bias: it does not help if the donors are
+systematically different from the target cases, e.g. in the tail of a skewed
+distribution. The intervals with <code>abb = TRUE</code> can be slightly too wide.</p>
+    </div>
+    <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
     <p>Little, R.J.A. (1988), Missing data adjustments in large surveys
 (with discussion), Journal of Business Economics and Statistics, 6, 287–301.</p>
 <p>Morris TP, White IR, Royston P (2015). Tuning multiple imputation by predictive
 mean matching and local residual draws. BMC Med Res Methodol. ;14:75.</p>
+<p>Rubin, D.B., Schenker, N. (1986). Multiple imputation for interval estimation
+from simple random samples with ignorable nonresponse. Journal of the American
+Statistical Association, 81(394), 366–374.
+<a href="https://doi.org/10.1080/01621459.1986.10478280" class="external-link">doi:10.1080/01621459.1986.10478280</a></p>
 <p>Van Buuren, S. (2018).
 <a href="https://stefvanbuuren.name/fimd/sec-pmm.html" class="external-link"><em>Flexible Imputation of Missing Data. Second Edition.</em></a>
 Chapman &amp; Hall/CRC. Boca Raton, FL.</p>

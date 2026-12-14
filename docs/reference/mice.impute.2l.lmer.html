@@ -15,7 +15,7 @@ two-level normal model using lme4::lmer()."><meta property="og:image" content="h
 
     <a class="navbar-brand me-2" href="../index.html">mice</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.20.4</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.20.4.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -114,9 +114,8 @@ other imputation methods, are ignored.</p></dd>
     <p>Data are missing systematically if they have not been measured, e.g., in the
 case where we combine data from different sources. Data are missing sporadically
 if they have been partially observed.</p>
-<p>While the method is fully Bayesian, it may fix parameters of the
-variance-covariance matrix or the random effects to their estimated
-value in cases where creating draws from the posterior is not
+<p>While the method is fully Bayesian, it may fix the random
+effects to their estimated value in cases where creating draws from the posterior is not
 possible. The procedure throws a warning when this happens.</p>
 <p>If <code><a href="https://rdrr.io/pkg/lme4/man/lmer.html" class="external-link">lme4::lmer()</a></code> fails, the procedure prints the warning
 <code>"lmer does not run (&lt;error message&gt;). Simplify imputation model"</code>
