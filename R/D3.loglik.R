@@ -33,7 +33,8 @@ d3.pars.lm <- function(model) {
   }
   beta <- coef(model)
   beta[is.na(beta)] <- 0
-  list(beta = beta, sigma2 = sum(w * r^2) / length(r))
+  # zero-weight cases do not contribute (as in stats::logLik.lm)
+  list(beta = beta, sigma2 = sum(w * r^2) / sum(w > 0))
 }
 
 #' @export
@@ -93,7 +94,11 @@ d3.loglik.lm <- function(model, pars) {
   beta <- pars$beta
   beta[is.na(beta)] <- 0
   r <- as.vector(y - off - X %*% beta)
-  n <- length(y)
+  # zero-weight cases do not contribute (as in stats::logLik.lm)
+  pos <- w > 0
+  r <- r[pos]
+  w <- w[pos]
+  n <- length(r)
   logdet_w <- sum(log(w)) / 2
   logdet_w -
     (n / 2) * log(2 * pi * pars$sigma2) -
