@@ -32,6 +32,13 @@
   argument `ums` contained spaces, as in `"-3 + 2 * chl"`. Spaces are now
   ignored.
   
+* **Negative adjusted R² in `pool.r.squared()`.** With `adjusted = TRUE`,
+  `pool.r.squared()` lost the sign when transforming back, so a negative
+  pooled adjusted R² was reported as positive, and the limits of the
+  confidence interval could be in the wrong order. This completes the fix in
+  #700. Also, the lower limit of R² could be larger than the estimate. It is
+  now set to 0. Thanks to Mehmet Taha Eser (#834, #837).
+
 * **Degrees of freedom per term in `pool.table()`.** If the column
   `df.residual` differed between terms, `pool.table()` used the value of the
   first row for all terms. The degrees of freedom, p-values and confidence
