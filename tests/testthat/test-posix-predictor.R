@@ -19,7 +19,11 @@ test_that("POSIX-002: a POSIXct predictor works with the formula calltype", {
   d <- posix.data()
   imp <- mice(
     d,
-    formulas = list(bmi = bmi ~ age + time, hyp = hyp ~ age + time, chl = chl ~ age + time),
+    formulas = list(
+      bmi = bmi ~ age + time,
+      hyp = hyp ~ age + time,
+      chl = chl ~ age + time
+    ),
     m = 1,
     maxit = 2,
     seed = 1,

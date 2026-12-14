@@ -39,7 +39,7 @@ test_that("METHOD-NIMP-005: a missing cluster outside where does not stop", {
   d$iqv[is.na(d$iqv)] <- mean(d$iqv, na.rm = TRUE)
   d$sch[1:5] <- NA
   pred <- make.predictorMatrix(d)
-  pred[, ] <- 0
+  pred[,] <- 0
   pred["lpo", c("sch", "iqv")] <- c(-2, 1)
   where <- make.where(d)
   where[, "sch"] <- FALSE

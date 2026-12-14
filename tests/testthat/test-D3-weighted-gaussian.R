@@ -35,7 +35,8 @@ test_that("D3 evaluates a weighted Gaussian model at its own MLE correctly", {
 
 test_that("D3 drops cases with zero weight, as case deletion does (#835)", {
   d <- data.frame(
-    x = 1:8, y = c(2, 1, 4, 3, 7, 4, 9, 8),
+    x = 1:8,
+    y = c(2, 1, 4, 3, 7, 4, 9, 8),
     w = c(1, 2, 1, 2, 1, 0, 0, 0)
   )
   fit_lm <- function(data) lm(y ~ x, data = data, weights = w)
@@ -63,10 +64,12 @@ test_that("D3 drops cases with zero weight, as case deletion does (#835)", {
     with(imp, lm(chl ~ age + bmi, weights = w)),
     with(imp, lm(chl ~ age, weights = w))
   )$result
-  z_glm <- suppressWarnings(D3(
-    with(imp, glm(chl ~ age + bmi, weights = w)),
-    with(imp, glm(chl ~ age, weights = w))
-  )$result)
+  z_glm <- suppressWarnings(
+    D3(
+      with(imp, glm(chl ~ age + bmi, weights = w)),
+      with(imp, glm(chl ~ age, weights = w))
+    )$result
+  )
   expect_true(all(is.finite(z_lm)))
   expect_equal(z_lm, ref)
   expect_equal(z_glm, ref)

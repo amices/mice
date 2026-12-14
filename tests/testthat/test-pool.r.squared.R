@@ -15,14 +15,21 @@ test_that("POOL-R-SQUARED-002: r.squared mipo", {
 
 test_that("POOL-R-SQUARED-003: back-transformation keeps sign and order of limits", {
   x <- 1:10
-  ys <- list(c(3,1,4,1,5,9,2,6,5,3), c(2,7,1,8,2,8,1,8,2,8),
-             c(5,3,5,8,9,7,9,3,2,3))
+  ys <- list(
+    c(3, 1, 4, 1, 5, 9, 2, 6, 5, 3),
+    c(2, 7, 1, 8, 2, 8, 1, 8, 2, 8),
+    c(5, 3, 5, 8, 9, 7, 9, 3, 2, 3)
+  )
   fits <- as.mira(lapply(ys, function(y) lm(y ~ x)))
   for (adjusted in c(FALSE, TRUE)) {
-    v <- vapply(fits$analyses, function(f) {
-      s <- summary(f)
-      if (adjusted) s$adj.r.squared else s$r.squared
-    }, numeric(1))
+    v <- vapply(
+      fits$analyses,
+      function(f) {
+        s <- summary(f)
+        if (adjusted) s$adj.r.squared else s$r.squared
+      },
+      numeric(1)
+    )
     root <- if (adjusted) sign(v) * sqrt(abs(v)) else sqrt(v)
     z <- atanh(root)
     total <- 1 / 7 + (1 + 1 / length(z)) * var(z)
@@ -31,7 +38,10 @@ test_that("POOL-R-SQUARED-003: back-transformation keeps sign and order of limit
     got <- as.numeric(pool.r.squared(fits, adjusted)[1, 1:3])
     expect_equal(got, expected, tolerance = 1e-12)
     expect_true(got[2] <= got[1] && got[1] <= got[3])
-    expect_equal(as.numeric(pool.r.squared(pool(fits), adjusted)[1, 1:3]),
-                 expected, tolerance = 1e-12)
+    expect_equal(
+      as.numeric(pool.r.squared(pool(fits), adjusted)[1, 1:3]),
+      expected,
+      tolerance = 1e-12
+    )
   }
 })

@@ -85,7 +85,9 @@ check.method <- function(method, data, where, blocks, defaultMethod) {
     # no method exists for some types, e.g. character
     imputable <- vapply(
       blocks,
-      function(b) all(vapply(data[, b, drop = FALSE], is.imputable.type, logical(1))),
+      function(b) {
+        all(vapply(data[, b, drop = FALSE], is.imputable.type, logical(1)))
+      },
       logical(1)
     )
     method[!imputable] <- ""

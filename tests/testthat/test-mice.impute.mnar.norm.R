@@ -46,9 +46,23 @@ test_that("MICE-IMPUTE-MNAR-NORM-004: mice() runs the NARFCS example", {
 })
 
 test_that("MICE-IMPUTE-MNAR-NORM-005: ums may contain spaces", {
-  a <- mice(nhanes, method = c("", "mnar.norm", "", ""), m = 1, maxit = 1,
-    seed = 1, print = FALSE, blots = list(bmi = list(ums = "-3+2*chl")))
-  b <- mice(nhanes, method = c("", "mnar.norm", "", ""), m = 1, maxit = 1,
-    seed = 1, print = FALSE, blots = list(bmi = list(ums = " -3 + 2 * chl ")))
+  a <- mice(
+    nhanes,
+    method = c("", "mnar.norm", "", ""),
+    m = 1,
+    maxit = 1,
+    seed = 1,
+    print = FALSE,
+    blots = list(bmi = list(ums = "-3+2*chl"))
+  )
+  b <- mice(
+    nhanes,
+    method = c("", "mnar.norm", "", ""),
+    m = 1,
+    maxit = 1,
+    seed = 1,
+    print = FALSE,
+    blots = list(bmi = list(ums = " -3 + 2 * chl "))
+  )
   expect_identical(complete(a), complete(b))
 })

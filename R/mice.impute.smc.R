@@ -278,8 +278,12 @@ mice.impute.smc <- function(
   # count the draws by rejection sampling, for the percentage of failures
   state <- res$cycleState
   rj <- inputs$method %in% c("norm", "poisson")
-  state$rjDrawCount <- (if (is.null(state$rjDrawCount)) 0 else
-    state$rjDrawCount) + sum(!inputs$r[, rj, drop = FALSE])
+  state$rjDrawCount <- (if (is.null(state$rjDrawCount)) {
+    0
+  } else {
+    state$rjDrawCount
+  }) +
+    sum(!inputs$r[, rj, drop = FALSE])
   attr(out, "cycleState") <- state
   out
 }
@@ -345,8 +349,12 @@ smc.inputs <- function(
   # outcome and covariates of the substantive model
   lhs <- formula[[2L]]
   if (survival) {
-    if (!is.call(lhs) || length(lhs) != 3L || !is.name(lhs[[2L]]) ||
-      !is.name(lhs[[3L]])) {
+    if (
+      !is.call(lhs) ||
+        length(lhs) != 3L ||
+        !is.name(lhs[[2L]]) ||
+        !is.name(lhs[[3L]])
+    ) {
       stop(
         "for smtype \"",
         smtype,
@@ -370,8 +378,11 @@ smc.inputs <- function(
 
   # smmethod: given entries and defaults
   if (!is.null(smmethod)) {
-    if (!is.character(smmethod) || is.null(names(smmethod)) ||
-      any(names(smmethod) == "")) {
+    if (
+      !is.character(smmethod) ||
+        is.null(names(smmethod)) ||
+        any(names(smmethod) == "")
+    ) {
       stop("smmethod must be a named character vector", call. = FALSE)
     }
     bad <- setdiff(names(smmethod), setdiff(block, yvars))
@@ -389,9 +400,12 @@ smc.inputs <- function(
     check.smmethod(smmethod[[j]], j, vnames)
   }
   passive <- names(smmethod)[!smmethod %in% known]
-  pvars <- intersect(unlist(lapply(smmethod[passive], function(e) {
-    all.vars(str2lang(e))
-  })), vnames)
+  pvars <- intersect(
+    unlist(lapply(smmethod[passive], function(e) {
+      all.vars(str2lang(e))
+    })),
+    vnames
+  )
 
   # the block: exactly the incomplete variables of the model
   incomplete <- vnames[colSums(!r) > 0L]
@@ -424,8 +438,12 @@ smc.inputs <- function(
       call. = FALSE
     )
   }
-  if (!identical(unname(where[, block, drop = FALSE]),
-                 unname(!r[, block, drop = FALSE]))) {
+  if (
+    !identical(
+      unname(where[, block, drop = FALSE]),
+      unname(!r[, block, drop = FALSE])
+    )
+  ) {
     stop(
       "mice.impute.smc() needs where equal to is.na(data) for the block",
       call. = FALSE

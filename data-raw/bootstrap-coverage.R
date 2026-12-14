@@ -161,7 +161,9 @@ results <- do.call(
 print(results, digits = 3, row.names = FALSE)
 
 # table in NEWS.md
-cat("\n| Method | Mean, without | Mean, with | Slope, without | Slope, with |\n")
+cat(
+  "\n| Method | Mean, without | Mean, with | Slope, without | Slope, with |\n"
+)
 cat("|---|---:|---:|---:|---:|\n")
 for (label in names(conditions)) {
   cvg <- results$coverage[results$method == label]

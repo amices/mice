@@ -7,8 +7,16 @@ skip_if_not_installed("survival")
 
 # mice() with an smc block holding the variables in smc, the substantive
 # model sm and further blots for the block in ...
-run.smc <- function(data, smc, sm, ..., m = 5, maxit = 5, seed = 1,
-                    other = "pmm") {
+run.smc <- function(
+  data,
+  smc,
+  sm,
+  ...,
+  m = 5,
+  maxit = 5,
+  seed = 1,
+  other = "pmm"
+) {
   rest <- setdiff(names(data), smc)
   blocks <- make.blocks(c(list(smc = smc), as.list(rest)))
   meth <- make.method(data, blocks = blocks)
@@ -185,7 +193,12 @@ test_that("MICE-IMPUTE-SMC-007: compet, one formula for all causes", {
   full <- data.frame(t = t, d = d, x1 = x1, x2 = x2)
   dat <- ampute.mar(full, plogis(-1 + 0.5 * d), c("x1", "x2"))
   expect_identical(
-    inputs(dat, Surv(t, d) ~ x1 + x2, c("x1", "x2"), smtype = "compet")$smformula,
+    inputs(
+      dat,
+      Surv(t, d) ~ x1 + x2,
+      c("x1", "x2"),
+      smtype = "compet"
+    )$smformula,
     c("Surv(t, d == 1) ~ x1 + x2", "Surv(t, d == 2) ~ x1 + x2")
   )
   imp <- run.smc(
@@ -287,8 +300,13 @@ test_that("MICE-IMPUTE-SMC-014: a passive column in the block", {
   )
   cmp <- complete(imp, "long")
   expect_equal(cmp$xsq, cmp$x^2)
-  a <- inputs(dat, y ~ x + xsq + z, c("x", "xsq"), smtype = "lm",
-              smmethod = c(xsq = "x^2"))
+  a <- inputs(
+    dat,
+    y ~ x + xsq + z,
+    c("x", "xsq"),
+    smtype = "lm",
+    smmethod = c(xsq = "x^2")
+  )
   expect_identical(a$method, c("", "", "norm", "x^2"))
 })
 
@@ -353,13 +371,27 @@ test_that("MICE-IMPUTE-SMC-011: clear errors", {
     "needs smtype in blots"
   )
   expect_error(
-    run.smc(dat, "x", f, smtype = "lm", restrictions = list("x == 1 ~ a"),
-            m = 1, maxit = 1),
+    run.smc(
+      dat,
+      "x",
+      f,
+      smtype = "lm",
+      restrictions = list("x == 1 ~ a"),
+      m = 1,
+      maxit = 1
+    ),
     "does not support restrictions; use smcfcs::smcfcs\\(\\) instead"
   )
   expect_error(
-    run.smc(dat, "x", f, smtype = "lm", errorProneMatrix = matrix(0, 1, 1),
-            m = 1, maxit = 1),
+    run.smc(
+      dat,
+      "x",
+      f,
+      smtype = "lm",
+      errorProneMatrix = matrix(0, 1, 1),
+      m = 1,
+      maxit = 1
+    ),
     "does not support errorProneMatrix"
   )
   expect_error(
@@ -377,15 +409,20 @@ test_that("MICE-IMPUTE-SMC-011: clear errors", {
     "must not be in the block: x"
   )
   expect_error(
-    inputs(dat, f, "x", smtype = "lm", auxiliary = "aux",
-           predictorMatrix = matrix(1, 1, 1, dimnames = list("x", "aux"))),
+    inputs(
+      dat,
+      f,
+      "x",
+      smtype = "lm",
+      auxiliary = "aux",
+      predictorMatrix = matrix(1, 1, 1, dimnames = list("x", "aux"))
+    ),
     "either auxiliary or predictorMatrix"
   )
   a <- smc.args(dat)
   a$data$aux[1:5] <- NA
   expect_error(
-    smc.inputs(a$data, f, a$r, a$where, a$ignore, "x", "lm",
-               auxiliary = "aux"),
+    smc.inputs(a$data, f, a$r, a$where, a$ignore, "x", "lm", auxiliary = "aux"),
     "missing values; impute them in their own block: aux"
   )
   expect_error(
@@ -403,8 +440,15 @@ test_that("MICE-IMPUTE-SMC-011: clear errors", {
     )
   }
   expect_error(
-    run.smc(dat[, c("y", "z", "x")], "x", f, smtype = "lm",
-            smmethod = c(x = "pmm"), m = 1, maxit = 1),
+    run.smc(
+      dat[, c("y", "z", "x")],
+      "x",
+      f,
+      smtype = "lm",
+      smmethod = c(x = "pmm"),
+      m = 1,
+      maxit = 1
+    ),
     "smmethod \"pmm\" for x is not an smcfcs method; use one of norm"
   )
   expect_error(
@@ -442,8 +486,15 @@ test_that("MICE-IMPUTE-SMC-011: clear errors", {
 test_that("MICE-IMPUTE-SMC-012: rejection sampling failures are logged", {
   set.seed(21)
   dat <- sim.lm(200)
-  imp <- run.smc(dat, "x", y ~ x + I(x^2) + z, smtype = "lm", rjlimit = 1,
-                 m = 2, maxit = 2)
+  imp <- run.smc(
+    dat,
+    "x",
+    y ~ x + I(x^2) + z,
+    smtype = "lm",
+    rjlimit = 1,
+    m = 2,
+    maxit = 2
+  )
   log <- imp$loggedEvents
   expect_identical(log$dep, c("smc", "smc"))
   expect_equal(log$im, c(1, 2))
@@ -479,8 +530,14 @@ test_that("MICE-IMPUTE-SMC-013: miceadds keeps its own mice.impute.smcfcs()", {
   assign("mice.impute.smcfcs", local_fun, envir = globalenv())
   on.exit(rm("mice.impute.smcfcs", envir = globalenv()), add = TRUE)
   imp <- suppressWarnings(
-    mice(df, method = "smcfcs", sm = y ~ z + x + I(x^2), m = 2, maxit = 2,
-         print = FALSE)
+    mice(
+      df,
+      method = "smcfcs",
+      sm = y ~ z + x + I(x^2),
+      m = 2,
+      maxit = 2,
+      print = FALSE
+    )
   )
   expect_false(anyNA(complete(imp)))
   expect_s3_class(pool(with(imp, stats::lm(y ~ z + x + I(x^2)))), "mipo")

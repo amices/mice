@@ -24,7 +24,10 @@ test_that("MICE-IMPUTE-PASSIVE-001: a new column with only NA gets the calculate
   imp <- impute.ratio(NA)
   cmp <- complete(imp, "long")
   expect_equal(as.numeric(cmp$ratio), cmp$chl / cmp$bmi)
-  expect_identical(complete(imp, "all"), complete(impute.ratio(NA_real_), "all"))
+  expect_identical(
+    complete(imp, "all"),
+    complete(impute.ratio(NA_real_), "all")
+  )
 
   # in a later call
   cmp <- complete(mice.mids(imp, print = FALSE))
@@ -41,7 +44,6 @@ test_that("MICE-IMPUTE-PASSIVE-002: other logical columns do not change", {
 
   # without a passive method
   expect_true(is.logical(impute.ratio(NA, "")$data$ratio))
-
 })
 
 test_that("MICE-IMPUTE-PASSIVE-003: a new column gets the type of the calculated values", {

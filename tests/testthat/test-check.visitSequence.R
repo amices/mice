@@ -67,6 +67,13 @@ test_that("CHECK-VISITSEQUENCE-005: a single block name is not a keyword (#818)"
 
 test_that("CHECK-VISITSEQUENCE-006: \"roman\" gives the same imputations as NULL", {
   imp1 <- mice(data, m = 2, maxit = 2, seed = 1, print = FALSE)
-  imp2 <- mice(data, m = 2, maxit = 2, seed = 1, print = FALSE, visitSequence = "roman")
+  imp2 <- mice(
+    data,
+    m = 2,
+    maxit = 2,
+    seed = 1,
+    print = FALSE,
+    visitSequence = "roman"
+  )
   expect_identical(imp1$imp, imp2$imp)
 })

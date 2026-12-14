@@ -53,7 +53,10 @@ test_that("FORMULAS-003: the dot is expanded inside a formula", {
     expand(bmi ~ (. - hyp) * hyp + log(chl)),
     "bmi ~ age + chl + hyp + log(chl) + age:hyp + hyp:chl"
   )
-  expect_identical(expand(bmi ~ . + I(chl^2)), "bmi ~ age + hyp + chl + I(chl^2)")
+  expect_identical(
+    expand(bmi ~ . + I(chl^2)),
+    "bmi ~ age + hyp + chl + I(chl^2)"
+  )
   expect_error(expand(bmi ~ log(.)), "inside a function")
 
   # no dot, one column, names with a space
