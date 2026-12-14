@@ -22,8 +22,9 @@ pool.vector <- function(
   if (!length(grp)) {
     warning("No parameter names found. Add a column named `term`.")
   }
-  dfcom <- ifelse(hasName(w, "df.residual"), w[["df.residual"]], dfcom)
-  if (is.infinite(dfcom)) {
+  # complete-data df per row; pooled per parameter below
+  w$.dfcom <- if (hasName(w, "df.residual")) w[["df.residual"]] else dfcom
+  if (any(is.infinite(w$.dfcom))) {
     warning("Large sample assumed.")
   }
 
@@ -63,7 +64,13 @@ pool.vector <- function(
           .data$ubar + (1 + 1 / .data$m) * .data$b,
           eval(parse(text = custom.t))
         ),
-        dfcom = dfcom,
+        dfcom = {
+          nu <- unique(.data$.dfcom)
+          if (length(nu) != 1L) {
+            stop("Complete-data df must be constant within each pooled term.")
+          }
+          nu
+        },
         df = barnard.rubin(.data$m, .data$b, .data$t, .data$dfcom),
         riv = (1 + 1 / .data$m) * .data$b / .data$ubar,
         lambda = (1 + 1 / .data$m) * .data$b / .data$t,
@@ -84,7 +91,13 @@ pool.vector <- function(
           .data$ubar + (1 / .data$m) * .data$b,
           eval(parse(text = custom.t))
         ),
-        dfcom = dfcom,
+        dfcom = {
+          nu <- unique(.data$.dfcom)
+          if (length(nu) != 1L) {
+            stop("Complete-data df must be constant within each pooled term.")
+          }
+          nu
+        },
         df = (.data$m - 1) * (1 + (.data$ubar / (.data$b / .data$m)))^2,
         riv = (1 + 1 / .data$m) * .data$b / .data$ubar,
         lambda = NA_real_,
