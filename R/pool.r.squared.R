@@ -95,7 +95,13 @@ pool.r.squared <- function(object, adjusted = FALSE) {
 
   # Make table with results.
   qbar <- fit$qbar
-  table <- array(((exp(2 * qbar) - 1) / (1 + exp(2 * qbar)))^2, dim = c(1, 4))
+  # back-transform: z -> r = tanh(z) -> R^2; signed square for adjusted R^2
+  # (inverse of the signed square root above), truncated at 0 for R^2
+  back <- function(z) {
+    r <- (exp(2 * z) - 1) / (1 + exp(2 * z))
+    if (adjusted) sign(r) * r^2 else pmax(r, 0)^2
+  }
+  table <- array(back(qbar), dim = c(1, 4))
 
   dimnames(table) <- if (!adjusted) {
     list("R^2", c("est", "lo 95", "hi 95", "fmi"))
@@ -103,10 +109,8 @@ pool.r.squared <- function(object, adjusted = FALSE) {
     list("adj R^2", c("est", "lo 95", "hi 95", "fmi"))
   }
 
-  table[, 2] <- ((exp(2 * (qbar - 1.96 * sqrt(fit$t))) - 1) /
-    (1 + exp(2 * (qbar - 1.96 * sqrt(fit$t)))))^2
-  table[, 3] <- ((exp(2 * (qbar + 1.96 * sqrt(fit$t))) - 1) /
-    (1 + exp(2 * (qbar + 1.96 * sqrt(fit$t)))))^2
+  table[, 2] <- back(qbar - 1.96 * sqrt(fit$t))
+  table[, 3] <- back(qbar + 1.96 * sqrt(fit$t))
   table[, 4] <- fit$fmi
   table
 }
