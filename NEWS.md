@@ -28,6 +28,10 @@
 
 ### Bug fixes
 
+* **Spaces in `ums`.** Methods `mnar.norm` and `mnar.logreg` failed if the
+  argument `ums` contained spaces, as in `"-3 + 2 * chl"`. Spaces are now
+  ignored.
+  
 * **Degrees of freedom per term in `pool.table()`.** If the column
   `df.residual` differed between terms, `pool.table()` used the value of the
   first row for all terms. The degrees of freedom, p-values and confidence
