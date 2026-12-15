@@ -371,6 +371,19 @@ The \code{mids} class of objects has methods for the following
 generic functions: \code{print}, \code{summary}, \code{plot}.
 }
 
+\section{Highlighting imputations in HTML}{
+
+In a Quarto HTML document, use the following R chunk contents, where
+\code{imp} is a \code{mids} object:
+\preformatted{
+#| mice.imputation: 1
+imp
+}
+The chunk displays the first completed data set as a table and colors
+its imputed values red. Use a different imputation number to display
+another completed data set.
+}
+
 \section{Plot}{
 
 The \code{plot()} method plots the trace lines of the MICE algorithm.
