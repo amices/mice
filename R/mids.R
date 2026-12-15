@@ -125,6 +125,16 @@
 #' @section Methods:
 #' The \code{mids} class of objects has methods for the following
 #' generic functions: \code{print}, \code{summary}, \code{plot}.
+#' @section Highlighting imputations in HTML:
+#' In a Quarto HTML document, use the following R chunk contents, where
+#' \code{imp} is a \code{mids} object:
+#' \preformatted{
+#' #| mice.imputation: 1
+#' imp
+#' }
+#' The chunk displays the first completed data set as a table and colors
+#' its imputed values red. Use a different imputation number to display
+#' another completed data set.
 #' @author Stef van Buuren, Karin Groothuis-Oudshoorn
 #' @seealso \code{\link{mice}}, \code{\link{mira}},
 #' \code{\link{mipo}}, \code{\link[lattice]{xyplot}}
@@ -399,6 +409,65 @@ print.mids <- function(x, ...) {
     print(head(x$loggedEvents), ...)
   }
   invisible(x)
+}
+
+#' @exportS3Method knitr::knit_print
+knit_print.mids <- function(x, options = list(), ...) {
+  imputation <- options[["mice.imputation"]]
+  if (
+    is.null(imputation) ||
+      !knitr::is_html_output(excludes = c("markdown", "gfm"))
+  ) {
+    return(NextMethod())
+  }
+  if (
+    !is.numeric(imputation) ||
+      length(imputation) != 1L ||
+      is.na(imputation) ||
+      imputation < 1L ||
+      imputation > x$m ||
+      imputation != floor(imputation)
+  ) {
+    stop(
+      "'mice.imputation' must be a single imputation number from 1 to ",
+      x$m,
+      call. = FALSE
+    )
+  }
+
+  data <- as.data.frame(complete(x, action = imputation))
+  where <- x$where
+  if (is.null(where)) {
+    where <- is.na(x$data)
+  }
+  marked <- as.data.frame(x$data)
+  marked[] <- FALSE
+  available <- lapply(x$imp, function(values) {
+    if (!is.null(values)) {
+      !is.na(values[, imputation, drop = FALSE])
+    }
+  })
+  marked <- single.complete(marked, where, available, 1L)
+
+  shown <- format(data, trim = TRUE)
+  names(shown) <- htmltools::htmlEscape(names(shown))
+  for (j in seq_along(shown)) {
+    values <- htmltools::htmlEscape(shown[[j]])
+    rows <- which(marked[[j]])
+    values[rows] <- paste0(
+      '<span style="color: red" title="Imputed value">',
+      values[rows],
+      "</span>",
+      recycle0 = TRUE
+    )
+    shown[[j]] <- values
+  }
+  knitr::knit_print(knitr::kable(
+    shown,
+    format = "html",
+    escape = FALSE,
+    row.names = FALSE
+  ))
 }
 
 #' @rdname mids

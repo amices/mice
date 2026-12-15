@@ -75,6 +75,7 @@ Suggests:
     glmnet,
     globals,
     haven,
+    htmltools,
     kernlab,
     knitr,
     literanger,

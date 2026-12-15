@@ -16,6 +16,10 @@
 
 ### New features
 
+* **Highlight imputed values in Quarto HTML tables.** Set the chunk option
+  `mice.imputation` to the imputation number when displaying a `mids` object
+  (#585).
+
 * **Approximate Bayesian bootstrap for predictive mean matching.**
   `mice.impute.pmm()` gains the argument `abb`. With `abb = TRUE`, each
   imputation bootstraps the observed cases, both to estimate the regression
