@@ -486,7 +486,9 @@ sampler.univ <- function(
 
   # remove linear dependencies
   keep <- remove.lindep(x, y, ry, ...)
-  x <- x[, keep, drop = FALSE]
+  if (!all(keep)) {
+    x <- x[, keep, drop = FALSE]
+  }
   type <- type[keep]
   if (ncol(x) != length(type)) {
     stop("Internal error: length(type) != number of predictors")
