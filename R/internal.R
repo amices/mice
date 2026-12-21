@@ -73,7 +73,10 @@ remove.lindep <- function(
     # remove linear dependencies among the remaining predictors
     k <- sum(keep)
     if (k > 1L) {
-      cx <- cor(xobs[, keep, drop = FALSE], use = "all.obs")
+      if (k < ncol(xobs)) {
+        xobs <- xobs[, keep, drop = FALSE]
+      }
+      cx <- cor(xobs, use = "all.obs")
       eig <- eigen(cx, symmetric = TRUE)
       while (k > 1L && eig$values[k] / eig$values[1] < eps) {
         j <- order(abs(eig$vectors[, k]), decreasing = TRUE)[1]
