@@ -13,7 +13,8 @@
 #' @param statusvar The name of the event variable, e.g. death in \code{data}.
 #' @param \dots Other named arguments passed down to \code{survival::coxph()}
 #' @return A vector with \code{nrow(data)} elements containing the Nelson-Aalen
-#' estimates of the cumulative hazard function.
+#' estimates of the cumulative hazard function. The estimate is \code{NA} for
+#' rows with a missing time or status.
 #' @author Stef van Buuren, 2012
 #' @references White, I. R., Royston, P. (2009). Imputing missing covariate
 #' values for the Cox model.  \emph{Statistics in Medicine}, \emph{28}(15),
@@ -55,7 +56,14 @@ nelsonaalen <- function(data, timevar, statusvar, ...) {
   idx <- if (coxph_obj$timefix) {
     match(coxph_obj$y[, "time"], hazard[, "time"])
   } else {
-    match(time, hazard[, "time"])
+    match(replace(time, is.na(status), NA), hazard[, "time"])
   }
-  hazard[idx, "hazard"]
+  result <- hazard[idx, "hazard"]
+
+  # coxph() drops rows with missing time or status: return NA for these
+  omitted <- coxph_obj$na.action
+  if (coxph_obj$timefix && !is.null(omitted)) {
+    result <- stats::naresid(structure(omitted, class = "exclude"), result)
+  }
+  result
 }
