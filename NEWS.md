@@ -28,6 +28,12 @@
 
 ### Bug fixes
 
+* **Missing time or status in `nelsonaalen()`.** Rows with a missing time or
+  status were dropped from the result, so that it had fewer than `nrow(data)`
+  elements. Depending on the number of rows, assigning it to a data column
+  failed or silently recycled the values into the wrong rows. These rows now
+  get `NA`.
+
 * **Spaces in `ums`.** Methods `mnar.norm` and `mnar.logreg` failed if the
   argument `ums` contained spaces, as in `"-3 + 2 * chl"`. Spaces are now
   ignored.

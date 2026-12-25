@@ -18,7 +18,8 @@ nelsonaalen(data, timevar, statusvar, ...)
 }
 \value{
 A vector with \code{nrow(data)} elements containing the Nelson-Aalen
-estimates of the cumulative hazard function.
+estimates of the cumulative hazard function. The estimate is \code{NA} for
+rows with a missing time or status.
 }
 \description{
 Calculates the cumulative hazard rate (Nelson-Aalen estimator)
