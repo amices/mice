@@ -686,3 +686,29 @@ test_that("AMPUTE-009: extra pattern frequencies are discarded", {
   expect_equal(actual$freq, expected$freq)
   expect_equal(actual$amp, expected$amp)
 })
+
+test_that("AMPUTE-011: a sum score of zero does not ampute all rows", {
+  # one candidate, with score 0
+  P <- c(2, 3, 3, 3)
+  scores <- list(0, c(-1, 0, 1))
+  set.seed(1)
+  expect_warning(
+    R <- mice:::ampute.continuous(P, scores, prop = 0.5, type = "RIGHT"),
+    "only 1 candidate"
+  )
+  expect_length(R[[1]], 4)
+  expect_equal(R[[1]][2:4], c(1, 1, 1))
+
+  # discrete odds, first candidate has the mean score
+  x <- c(50, 1:49, 51:99)
+  set.seed(1)
+  amp <- ampute(
+    data.frame(a = x, b = x),
+    prop = 0.3,
+    patterns = c(1, 0),
+    cont = FALSE,
+    odds = matrix(1:4, nrow = 1)
+  )$amp
+  expect_lt(mean(is.na(amp$b)), 0.5)
+  expect_gt(mean(is.na(amp$b)), 0.1)
+})

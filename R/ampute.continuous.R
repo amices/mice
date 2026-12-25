@@ -60,7 +60,7 @@ ampute.continuous <- function(P, scores, prop, type) {
     }
     scores.temp <- scores[[i]]
     # empty candidate group
-    if (length(scores.temp) == 1 && scores.temp == 0) {
+    if (!any(P == (i + 1))) {
       R[[i]] <- 0
     } else {
       if (length(scores.temp) == 1) {
