@@ -28,6 +28,6 @@ mice.impute.norm.boot <- function(y, ry, x, wy = NULL, ...) {
   dotxobs <- x[ry, , drop = FALSE][s, ]
   dotyobs <- y[ry][s]
   p <- estimice(dotxobs, dotyobs, ...)
-  sigma <- sqrt((sum(p$r^2)) / (n1 - ncol(x) - 1))
+  sigma <- sqrt(sum(p$r^2) / p$df)
   x[wy, ] %*% p$c + rnorm(sum(wy)) * sigma
 }

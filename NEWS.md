@@ -28,6 +28,13 @@
 
 ### Bug fixes
 
+* **Residual standard deviation in `norm.nob` and `norm.boot`.**
+  `mice.impute.norm.nob()` and `mice.impute.norm.boot()` counted the intercept
+  twice in the residual degrees of freedom, so the imputations varied slightly
+  too much. With `n` observed values and `n - 2` predictors, the imputations
+  were infinite. Imputations by these methods will differ from previous
+  versions, mainly if there are few observed values.
+
 * **Spaces in `ums`.** Methods `mnar.norm` and `mnar.logreg` failed if the
   argument `ums` contained spaces, as in `"-3 + 2 * chl"`. Spaces are now
   ignored.
