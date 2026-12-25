@@ -37,3 +37,11 @@ test_that("MICE-IMPUTE-NORM-NOB-003: mice() runs with method norm.nob", {
   )
   expect_false(anyNA(complete(imp)))
 })
+
+test_that("MICE-IMPUTE-NORM-NOB-004: Residual SD equals that of lm()", {
+  set.seed(1)
+  x <- matrix(rnorm(24), nrow = 8)
+  y <- rnorm(8)
+  parm <- mice:::.norm.fix(y, rep(TRUE, 8), cbind(1, x))
+  expect_equal(parm$sigma, sigma(lm(y ~ x)))
+})

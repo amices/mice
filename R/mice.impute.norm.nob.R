@@ -46,7 +46,7 @@ mice.impute.norm.nob <- function(y, ry, x, wy = NULL, ...) {
 
 .norm.fix <- function(y, ry, x, ...) {
   p <- estimice(x[ry, , drop = FALSE], y[ry], ...)
-  sigma <- sqrt((sum(p$r^2)) / (sum(ry) - ncol(x) - 1))
+  sigma <- sqrt(sum(p$r^2) / p$df)
   parm <- list(p$c, sigma)
   names(parm) <- c("beta", "sigma")
   parm

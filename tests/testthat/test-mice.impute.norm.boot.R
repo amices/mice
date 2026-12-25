@@ -37,3 +37,11 @@ test_that("MICE-IMPUTE-NORM-BOOT-003: mice() runs with method norm.boot", {
   )
   expect_false(anyNA(complete(imp)))
 })
+
+test_that("MICE-IMPUTE-NORM-BOOT-004: Imputations are finite with one residual df", {
+  x <- matrix(c(1, 2, 4, 3))
+  y <- c(1, 3, 2, NA)
+  set.seed(1)
+  imp <- mice.impute.norm.boot(y, !is.na(y), x)
+  expect_true(is.finite(imp))
+})
