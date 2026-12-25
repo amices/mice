@@ -31,7 +31,7 @@
 ampute.discrete <- function(P, scores, prop, odds) {
   R <- vector(mode = "list", length = nrow(odds))
   for (i in seq_len(nrow(odds))) {
-    if (scores[[i]][[1]] == 0) {
+    if (!any(P == (i + 1))) {
       R[[i]] <- 0
     } else {
       # The scores are divided into quantiles

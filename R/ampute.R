@@ -541,7 +541,7 @@ sumscores <- function(P, data, std, weights, patterns) {
   weights <- as.matrix(weights)
   f <- function(i) {
     if (length(P[P == (i + 1)]) == 0) {
-      return(0) # this will ensure length 1 which is used in ampute.continuous
+      return(0)
     } else {
       candidates <- as.matrix(data[P == (i + 1), ])
       # For each candidate in the pattern, a weighted sum score is calculated

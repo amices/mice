@@ -28,6 +28,11 @@
 
 ### Bug fixes
 
+* **Too many missing values in `ampute()`.** If a pattern had one candidate
+  with a weighted sum score of 0, or if `cont = FALSE` and the score of the
+  first candidate was 0, `ampute()` set the variables of that pattern to `NA`
+  in all rows of the data. Such patterns are now amputed like the others.
+
 * **Spaces in `ums`.** Methods `mnar.norm` and `mnar.logreg` failed if the
   argument `ums` contained spaces, as in `"-3 + 2 * chl"`. Spaces are now
   ignored.
