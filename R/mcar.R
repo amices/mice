@@ -198,17 +198,18 @@ mcar.data.frame <- function(
   utils::capture.output({
     pats <- mice::md.pattern(x, plot = FALSE)
   })
-  if (nrow(pats) < 4L) {
+  if (nrow(pats) < 3L) {
     stop("Two or more missing data patterns are required.")
   }
 
   remove_pats <- as.numeric(rownames(pats))[-nrow(pats)] <= min_n
-  pats <- pats[-nrow(pats), colnames(missings)]
+  # the patterns without the row of totals; 'pats' itself keeps that row
+  obs <- pats[-nrow(pats), colnames(missings), drop = FALSE]
   idmiss <- do.call(paste, as.data.frame(missings))
-  idpats <- do.call(paste, as.data.frame(pats == 0))
+  idpats <- do.call(paste, as.data.frame(obs == 0))
 
   if (any(remove_pats)) {
-    out$removed_patterns <- pats[which(remove_pats), ]
+    out$removed_patterns <- obs[which(remove_pats), , drop = FALSE]
     remove_these <- idmiss %in% idpats[remove_pats]
     if (all(remove_these)) {
       stop(
@@ -234,7 +235,6 @@ mcar.data.frame <- function(
   class(pats) <- c("md.pattern", class(pats))
   out$md.pattern <- pats
   pat_n <- as.numeric(rownames(pats))[-nrow(pats)]
-  pats <- pats[-nrow(pats), colnames(missings)]
   idpats <- idpats[!remove_pats]
   idmiss <- do.call(paste, as.data.frame(missings))
   which_pat <- apply(sapply(idpats, `==`, idmiss), 1, which)
