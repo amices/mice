@@ -28,6 +28,12 @@
 
 ### Bug fixes
 
+* **Missing data patterns in `mcar()`.** Unless patterns were removed because
+  of `min_n`, `mcar()` counted one missing data pattern too few. Hawkins' test
+  then had 2 degrees of freedom too few, so its p-value was too small, and
+  data with two patterns gave an error. P-values will differ from mice 3.20.0
+  to 3.20.4.
+
 * **Spaces in `ums`.** Methods `mnar.norm` and `mnar.logreg` failed if the
   argument `ums` contained spaces, as in `"-3 + 2 * chl"`. Spaces are now
   ignored.
