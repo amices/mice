@@ -687,7 +687,7 @@ test_that("AMPUTE-009: extra pattern frequencies are discarded", {
   expect_equal(actual$amp, expected$amp)
 })
 
-test_that("AMPUTE-010: a sum score of zero does not ampute all rows", {
+test_that("AMPUTE-011: a sum score of zero does not ampute all rows", {
   # one candidate, with score 0
   P <- c(2, 3, 3, 3)
   scores <- list(0, c(-1, 0, 1))
